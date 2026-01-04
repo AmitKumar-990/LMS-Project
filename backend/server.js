@@ -15,7 +15,9 @@ import contentRoutes from "./routes/contentRoutes.js";
 import analyticsRoutes from "./routes/analyticsRoutes.js";
 import paymentRoutes from "./routes/paymentRoute.js";
 import enrollmentRoutes from "./routes/enrollmentRoutes.js";
+// import { getInstructorDashboard } from "./controll/instructorDashboardController.js";
 
+import instructorDashboardRoute from "./routes/instructorDashboardRoute.js";
 
 connectDB();
 
@@ -48,6 +50,7 @@ app.use("/api/content", contentRoutes);
 app.use("/api/analytics", analyticsRoutes);
 app.use("/api/payments", paymentRoutes);
 app.use("/api/enrollments", enrollmentRoutes);
+app.use("/api/instructor", instructorDashboardRoute);
 
 const PORT = process.env.PORT || 5000;
 app.listen(PORT, () => console.log("Server running on port", PORT));
