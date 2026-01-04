@@ -15,7 +15,7 @@ import contentRoutes from "./routes/contentRoutes.js";
 import analyticsRoutes from "./routes/analyticsRoutes.js";
 import paymentRoutes from "./routes/paymentRoute.js";
 import enrollmentRoutes from "./routes/enrollmentRoutes.js";
-// import { getInstructorDashboard } from "./controll/instructorDashboardController.js";
+import testRoutes from "./routes/testRoutes.js";
 
 import instructorDashboardRoute from "./routes/instructorDashboardRoute.js";
 
@@ -24,17 +24,17 @@ connectDB();
 const app = express();
 
 app.use(cors({
-  origin: "http://localhost:5173",
-  credentials: true,
+    origin: "http://localhost:5173",
+    credentials: true,
 }));
 
 app.post(
-  "/api/payments/webhook",
-  express.raw({ type: "application/json" }),
-  (req, res, next) => {
-    req.rawBody = req.body;
-    next();
-  }
+    "/api/payments/webhook",
+    express.raw({ type: "application/json" }),
+    (req, res, next) => {
+        req.rawBody = req.body;
+        next();
+    }
 );
 
 app.use(express.json({ limit: "1gb" }));
@@ -50,7 +50,8 @@ app.use("/api/content", contentRoutes);
 app.use("/api/analytics", analyticsRoutes);
 app.use("/api/payments", paymentRoutes);
 app.use("/api/enrollments", enrollmentRoutes);
-app.use("/api/instructor", instructorDashboardRoute);
+app.use("/api/test", testRoutes);
+
 
 const PORT = process.env.PORT || 5000;
 app.listen(PORT, () => console.log("Server running on port", PORT));
