@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useNavigate, useParams, useLocation } from "react-router-dom";
 import Navbar from "../component/home/Navbar";
 import { getCourseById } from "../api/courseAPI";
-import { updateUserProgress, getUserProgress } from "../api/progressAPI";
+// import { updateUserProgress, getUserProgress } from "../api/progressAPI";
 
 export default function CoursePlayer() {
   const { id } = useParams();
@@ -24,6 +24,7 @@ export default function CoursePlayer() {
       setPlaybackSpeed(speed);
     }
   };
+
   useEffect(() => {
     (async () => {
       try {
@@ -33,14 +34,10 @@ export default function CoursePlayer() {
         setCourse(courseData);
         setCurrentChapter(courseData.chapters?.[chapterIndex] || null);
 
-        let p = 0;
-        try {
-          const prog = await getUserProgress(id);
-          p = prog?.data?.progress || 0;
-        } catch {
-          p = 0;
-        }
-        setProgress(p);
+        // const prog = await getUserProgress(id);
+        // const p = prog?.data?.progress || 0;
+        // setProgress(p);
+
       } catch (err) {
         console.error("Course load failed:", err);
         setCourse(null);
@@ -49,6 +46,7 @@ export default function CoursePlayer() {
   }, [id, chapterIndex]);
 
   if (!course) return <div className="p-10">Loading course...</div>;
+
   if (!currentChapter) {
     return (
       <div className="p-10 text-red-600 font-semibold">
@@ -56,25 +54,21 @@ export default function CoursePlayer() {
       </div>
     );
   }
+
   const chapters = course.chapters || [];
 
   const handleMarkCompleted = async () => {
-    const completedCount = chapterIndex + 1;
     const total = chapters.length;
+    const newProgress = Math.round(((chapterIndex + 1) / total) * 100);
 
-    const newProgress = Math.round((completedCount / total) * 100);
     setProgress(newProgress);
-
-    try {
-      await updateUserProgress(id, { progress: newProgress });
-    } catch (err) {
-      console.error("Unable to update progress", err);
-    }
+    // await updateUserProgress(id, { progress: newProgress });
   };
 
   return (
     <>
       <Navbar />
+
       <div className="pt-24 min-h-screen bg-gray-100 flex">
         <div className="flex-1 px-6 pb-10">
           <div
@@ -83,6 +77,7 @@ export default function CoursePlayer() {
           >
             {currentChapter.videoUrl ? (
               <video
+                ref={videoRef}
                 src={currentChapter.videoUrl}
                 controls
                 className="absolute top-0 left-0 w-full h-full object-cover rounded-xl"
@@ -103,9 +98,10 @@ export default function CoursePlayer() {
                 key={speed}
                 onClick={() => changeSpeed(speed)}
                 className={`px-4 py-1 rounded-lg border transition 
-                  ${playbackSpeed === speed
-                    ? "bg-blue-600 text-white border-blue-600"
-                    : "bg-white text-gray-700 border-gray-300 hover:bg-gray-100"
+                  ${
+                    playbackSpeed === speed
+                      ? "bg-blue-600 text-white border-blue-600"
+                      : "bg-white text-gray-700 border-gray-300 hover:bg-gray-100"
                   }`}
               >
                 {speed}x
@@ -125,6 +121,7 @@ export default function CoursePlayer() {
               />
             </div>
           </div>
+
           {progress === 100 && (
             <div className="mt-8">
               <button
@@ -166,6 +163,7 @@ export default function CoursePlayer() {
               <a
                 href={currentChapter.pdfUrl}
                 target="_blank"
+                rel="noreferrer"
                 className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition"
               >
                 Download
@@ -184,7 +182,7 @@ export default function CoursePlayer() {
                 ← Previous
               </button>
             ) : (
-              <div></div>
+              <div />
             )}
 
             {chapterIndex < chapters.length - 1 && (
@@ -209,9 +207,10 @@ export default function CoursePlayer() {
                 key={ch._id}
                 onClick={() => navigate(`/course/${id}/content?chapter=${i}`)}
                 className={`p-4 rounded-lg cursor-pointer transition border 
-                  ${i === chapterIndex
-                    ? "bg-blue-100 border-blue-600"
-                    : "bg-gray-100 hover:bg-gray-200"
+                  ${
+                    i === chapterIndex
+                      ? "bg-blue-100 border-blue-600"
+                      : "bg-gray-100 hover:bg-gray-200"
                   }`}
               >
                 <div className="font-semibold">{ch.title}</div>
