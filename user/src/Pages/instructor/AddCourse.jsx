@@ -76,6 +76,8 @@ export default function AddCourse() {
                 <li>• Choose a clear & specific course title</li>
                 <li>• Write a detailed and informative description</li>
                 <li>• Upload a high-quality thumbnail</li>
+                <li>• Choose course category wisely</li>
+                {/* <li>• </li> */}
                 <li>• Set a reasonable price</li>
               </ul>
 

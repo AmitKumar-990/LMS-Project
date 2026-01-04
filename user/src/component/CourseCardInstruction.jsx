@@ -1,76 +1,95 @@
 import { useNavigate } from "react-router-dom";
-
 import Swal from "sweetalert2";
-
 import { deleteCourse } from "../api/courseAPI";
+import { Pencil, Trash2, BookOpen } from "lucide-react";
 
 export default function CourseCardInstructor({ course, reload }) {
   const navigate = useNavigate();
 
-  // Handle Delete
-  
-const handleDelete = async () => {
-  Swal.fire({
-    title: "Are you sure?",
-    text: "This course will be permanently deleted!",
-    icon: "warning",
-    showCancelButton: true,
-    confirmButtonText: "Yes, delete it",
-    cancelButtonText: "Cancel"
-  }).then(async (result) => {
-    if (result.isConfirmed) {
-      try {
-        await deleteCourse(course._id);
-
-        Swal.fire({
-          title: "Deleted!",
-          text: "Course has been removed successfully.",
-          icon: "success"
-        });
-
-        reload(); 
-      } catch (err) {
-        Swal.fire({
-          title: "refresh the page",
-          text: err.response?.data?.message || "Done",
-          icon: "success"
-        });
+  const handleDelete = async () => {
+    Swal.fire({
+      title: "Delete this course?",
+      text: "This action cannot be undone.",
+      icon: "warning",
+      showCancelButton: true,
+      confirmButtonText: "Delete",
+      cancelButtonText: "Cancel",
+    }).then(async (result) => {
+      if (result.isConfirmed) {
+        try {
+          await deleteCourse(course._id);
+          Swal.fire("Deleted!", "Course removed successfully.", "success");
+          reload?.();
+        } catch (err) {
+          Swal.fire(
+            "Error",
+            err.response?.data?.message || "Delete failed",
+            "error"
+          );
+        }
       }
-    }
-  });
-};
+    });
+  };
 
   return (
-    <div className="border rounded-lg shadow p-4 w-80 bg-white">
-      <img
-        src={course.thumbnailUrl}
-        alt={course.title}
-        className="w-full h-40 object-cover rounded"
-      />
+    <div className="group bg-white rounded-2xl shadow-md hover:shadow-xl transition-all duration-300 overflow-hidden border">
 
-      <h2 className="text-lg font-semibold mt-3">{course.title}</h2>
+      {/* IMAGE */}
+      <div className="relative h-44 overflow-hidden">
+        <img
+          src={course.thumbnailUrl || "/default-course.png"}
+          alt={course.title}
+          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+        />
 
-      <div className="flex gap-3 mt-4">
-        {/* EDIT BUTTON → Opens Advanced Course Editor */}
+        {/* HOVER OVERLAY */}
+        <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition flex items-center justify-center gap-4">
+          <button
+            onClick={() => navigate(`/instructor/course-editor/${course._id}`)}
+            className="bg-blue-600 hover:bg-blue-700 text-white p-3 rounded-full"
+            title="Edit Course"
+          >
+            <Pencil size={18} />
+          </button>
+
+          <button
+            onClick={handleDelete}
+            className="bg-red-600 hover:bg-red-700 text-white p-3 rounded-full"
+            title="Delete Course"
+          >
+            <Trash2 size={18} />
+          </button>
+        </div>
+      </div>
+
+      {/* CONTENT */}
+      <div className="p-4 flex flex-col gap-2">
+        <h2 className="font-semibold text-gray-800 line-clamp-2 min-h-[48px]">
+          {course.title}
+        </h2>
+
+        <p className="text-sm text-gray-500 line-clamp-2">
+          {course.description || "No description provided"}
+        </p>
+
+        {/* META */}
+        <div className="flex items-center justify-between mt-3">
+          <span className="text-sm font-medium text-blue-600">
+            ₹{course.price || 0}
+          </span>
+
+          <span className="flex items-center gap-1 text-sm text-gray-500">
+            <BookOpen size={16} />
+            {course.chapters?.length || 0} Chapters
+          </span>
+        </div>
+
+        {/* ACTION BUTTON */}
         <button
           onClick={() => navigate(`/instructor/course-editor/${course._id}`)}
-          className="px-4 py-1 bg-blue-600 text-white rounded"
+          className="mt-4 w-full py-2 rounded-lg border border-blue-600 text-blue-600 font-medium hover:bg-blue-600 hover:text-white transition"
         >
-          Edit
-        </button>
-
-        {/* <button
-          onClick={() => navigate(`/instructor/course-editor/${course._id}?tab=Chapters`)}
-          className="px-4 py-1 bg-green-600 text-white rounded"
-        >
-          Chapters
-        </button> */}
-
-        <button
-          onClick={handleDelete}
-          className="px-4 py-1 bg-red-600 text-white rounded"
-        >
-          Delete
+          Manage Course
         </button>
       </div>
     </div>
