@@ -1,278 +1,94 @@
-// import Course from "../models/Course.js";
-// import TestSession from "../models/TestSession.js";
-// import { generateMCQs } from "../services/geminiService.js";
-
-// export const startTest = async(req, res) => {
-//     try {
-//         const { courseId } = req.params;
-//         const userId = req.user.id;
-
-//         const course = await Course.findById(courseId).populate("chapters");
-//         if (!course) return res.status(404).json({ message: "Course not found" });
-
-//         // Prevent re-test
-//         const existing = await TestSession.findOne({ userId, courseId });
-//         if (existing) return res.json(existing);
-
-//         const questions = await generateMCQs(course);
-
-//         const test = await TestSession.create({
-//             userId,
-//             courseId,
-//             questions,
-//         });
-
-//         res.json(test);
-//     } catch (err) {
-//         console.error(err);
-//         res.status(500).json({ message: "AI test generation failed" });
-//     }
-// };
-
-// import Course from "../models/Course.js";
-// import { GoogleGenerativeAI } from "@google/generative-ai";
-
-// const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
-
-// export const startTest = async(req, res) => {
-//         try {
-//             const { courseId } = req.params;
-
-//             // 1️⃣ Get course with chapters
-//             const course = await Course.findById(courseId).populate("chapters");
-//             if (!course) {
-//                 return res.status(404).json({ message: "Course not found" });
-//             }
-
-//             // 2️⃣ Build content context for AI
-//             const courseText = `
-// Course Title: ${course.title}
-// Description: ${course.description}
-
-// Chapters:
-// ${course.chapters
-//   .map(
-//     (ch, i) =>
-//       `${i + 1}. ${ch.title}: ${ch.description || ""}`
-//   )
-//   .join("\n")}
-// `;
-
-//     // 3️⃣ Gemini prompt
-//     const prompt = `
-// You are an expert instructor.
-
-// Generate 25 multiple choice questions (MCQs) based on the following course.
-// Each question must have:
-// - question
-// - 4 options
-// - correctAnswer (exact option text)
-
-// Return ONLY valid JSON in this format:
-// {
-//   "questions": [
-//     {
-//       "question": "",
-//       "options": ["", "", "", ""],
-//       "correctAnswer": ""
-//     }
-//   ]
-// }
-
-// Course content:
-// ${courseText}
-// `;
-
-//     // 4️⃣ Call Gemini
-//     const model = genAI.getGenerativeModel({ model: "gemini-1.5-flash" });
-
-//     const result = await model.generateContent(prompt);
-//     const responseText = result.response.text();
-
-//     // 5️⃣ Parse AI JSON safely
-//     const jsonStart = responseText.indexOf("{");
-//     const jsonEnd = responseText.lastIndexOf("}") + 1;
-
-//     const parsed = JSON.parse(responseText.slice(jsonStart, jsonEnd));
-
-//     // 6️⃣ Send questions to frontend
-//     res.json({
-//       courseId,
-//       questions: parsed.questions || [],
-//     });
-
-//   } catch (err) {
-//     console.error("AI Test generation failed:", err);
-//     res.status(500).json({ message: "Failed to generate test" });
-//   }
-// };
-
-
-// export const startTest = async(req, res) => {
-//     try {
-//         const { courseId } = req.params;
-
-//         // TEMP dummy questions (Gemini comes later)
-//         const test = {
-//             courseId,
-//             questions: [{
-//                     question: "What does MERN stand for?",
-//                     options: [
-//                         "MongoDB Express React Node",
-//                         "MySQL Express React Node",
-//                         "MongoDB Ember React Node",
-//                         "MongoDB Express Redux Node",
-//                     ],
-//                     correctAnswer: "MongoDB Express React Node",
-//                 },
-//                 {
-//                     question: "Which database is used in the MERN stack?",
-//                     options: [
-//                         "PostgreSQL",
-//                         "MySQL",
-//                         "MongoDB",
-//                         "Firebase",
-//                     ],
-//                     correctAnswer: "MongoDB",
-//                 },
-//                 {
-//                     question: "Which library is used to build the frontend in MERN?",
-//                     options: [
-//                         "Angular",
-//                         "Vue",
-//                         "React",
-//                         "Svelte",
-//                     ],
-//                     correctAnswer: "React",
-//                 },
-//                 {
-//                     question: "What is Express.js?",
-//                     options: [
-//                         "A database",
-//                         "A frontend framework",
-//                         "A backend framework for Node.js",
-//                         "A programming language",
-//                     ],
-//                     correctAnswer: "A backend framework for Node.js",
-//                 },
-//                 {
-//                     question: "Node.js is built on which engine?",
-//                     options: [
-//                         "SpiderMonkey",
-//                         "Java Virtual Machine",
-//                         "Chrome V8 Engine",
-//                         "PHP Engine",
-//                     ],
-//                     correctAnswer: "Chrome V8 Engine",
-//                 },
-//             ],
-//         };
-
-
-//         res.json(test);
-//     } catch (err) {
-//         console.error(err);
-//         res.status(500).json({ message: "Unable to generate test" });
-//     }
-// };
-
 import Course from "../models/Course.js";
 import { GoogleGenerativeAI } from "@google/generative-ai";
 
 if (!process.env.GEMINI_API_KEY) {
-    console.error("❌ GEMINI_API_KEY is missing");
+    console.error("❌ GEMINI_API_KEY is missing from .env file");
 }
 
 const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
 
-export const startTest = async(req, res) => {
+// Helper function for delay (used in retry logic)
+const wait = (ms) => new Promise(res => setTimeout(res, ms));
+
+export const startTest = async (req, res) => {
     try {
         const { courseId } = req.params;
 
-        // 1️⃣ Fetch course
         const course = await Course.findById(courseId);
         if (!course) {
             return res.status(404).json({ message: "Course not found" });
         }
 
         const chapters = course.chapters || [];
+        const chapterText = chapters.length > 0 
+            ? chapters.map((c, i) => `${i + 1}. ${c.title}`).join("\n") 
+            : "No chapters provided";
 
-        // 2️⃣ Safe chapter text
-        const chapterText =
-            chapters.length > 0 ?
-            chapters.map((c, i) => `${i + 1}. ${c.title}`).join("\n") :
-            "No chapters provided";
-
-        // 3️⃣ Prompt
         const prompt = `
-Generate 25 MCQ questions for this course.
+            Generate a 25-question MCQ test for: ${course.title}.
+            Description: ${course.description}
+            Chapters to cover: ${chapterText}
 
-Course Title: ${course.title}
-Course Description: ${course.description}
+            Return ONLY a JSON object with this exact structure:
+            {"questions": [{"question": "...", "options": ["A", "B", "C", "D"], "correctAnswer": "A"}]}
+        `;
 
-Chapters:
-${chapterText}
+        const modelsToTry = ["gemini-2.5-flash", "gemini-2.0-flash", "gemini-1.5-flash-8b"];
+        let result;
+        let success = false;
 
-Rules:
-- 4 options only
-- 1 correct answer
-- Beginner to intermediate
-- Return ONLY JSON
+        for (const modelName of modelsToTry) {
+            let attempts = 0;
+            const maxAttempts = 2;
 
-Format:
-{
-  "questions": [
-    {
-      "question": "",
-      "options": ["", "", "", ""],
-      "correctAnswer": ""
-    }
-  ]
-}
-`;
-
-        // 4️⃣ Gemini call
-        const model = genAI.getGenerativeModel({
-            model: "gemini-2.5-flash"
-        });
-
-        const result = await model.generateContent(prompt);
-        let text = (result.response) ? result.response.text() : "No response received";
-
-        if (!text) {
-            return res.status(500).json({
-                message: "Gemini returned empty response",
-            });
+            while (attempts < maxAttempts && !success) {
+                try {
+                    const model = genAI.getGenerativeModel({ model: modelName });
+                    result = await model.generateContent(prompt);
+                    success = true;
+                    console.log(`Test generated successfully using ${modelName}`);
+                } catch (error) {
+                    attempts++;
+                    // If 503 (Overloaded) or 429 (Rate Limit), wait and retry
+                    if ((error.status === 503 || error.status === 429) && attempts < maxAttempts) {
+                        console.warn(`⚠️ ${modelName} busy (Attempt ${attempts}). Retrying in 2s...`);
+                        await wait(2000);
+                    } else {
+                        console.error(`❌ ${modelName} failed, moving to next model or attempt.`);
+                        break; // Exit while loop to try next model
+                    }
+                }
+            }
+            if (success) break; // Exit model loop
         }
 
-        // 5️⃣ Clean response
+        if (!success) {
+            return res.status(503).json({ message: "AI services are currently overloaded. Please try again in a few moments." });
+        }
+
+        let text = result.response?.text() || "";
+        
+        // Clean JSON formatting if AI added markdown backticks
         text = text.replace(/```json|```/g, "").trim();
 
-        let parsed;
         try {
-            parsed = JSON.parse(text);
+            const parsed = JSON.parse(text);
+            if (!parsed.questions || parsed.questions.length === 0) {
+                throw new Error("No questions found in JSON");
+            }
+
+            return res.json({
+                courseId,
+                questions: parsed.questions,
+            });
+
         } catch (err) {
-            console.error("❌ JSON parse failed:", text);
-            return res.status(500).json({
-                message: "Invalid AI response format",
-            });
+            console.error("❌ JSON Parse Error. Content received:", text);
+            return res.status(500).json({ message: "AI returned invalid format. Please try again." });
         }
 
-        if (!parsed.questions || parsed.questions.length === 0) {
-            return res.status(500).json({
-                message: "No questions generated",
-            });
-        }
-
-        // 6️⃣ Success
-        res.json({
-            courseId,
-            questions: parsed.questions,
-        });
     } catch (err) {
-        console.error("❌ Test generation failed:", err);
-        res.status(500).json({
-            message: "Unable to generate test",
-        });
+        console.error("❌ Critical Test Controller Error:", err);
+        res.status(500).json({ message: "An internal error occurred while generating the test." });
     }
 };

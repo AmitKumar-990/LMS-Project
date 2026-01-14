@@ -3,6 +3,8 @@ import { useEffect, useState } from "react";
 import Swal from "sweetalert2";
 import { getCourseById } from "../api/courseAPI";
 import { createCheckoutSession } from "../api/paymentAPI";
+import { ShieldCheck, CreditCard, CheckCircle } from "lucide-react";
+import Navbar from "../component/home/Navbar";
 
 export default function BuyCourse() {
   const { courseId } = useParams();
@@ -10,47 +12,113 @@ export default function BuyCourse() {
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    getCourseById(courseId).then(res => setCourse(res.data));
+    getCourseById(courseId).then((res) => setCourse(res.data));
   }, [courseId]);
-
 
   const handleCheckout = async () => {
     try {
+      setLoading(true);
       const res = await createCheckoutSession(course._id);
-      localStorage.setItem("purchasedCourse", courseId)
+      localStorage.setItem("purchasedCourse", courseId);
       window.location.href = res.data.url;
     } catch (err) {
       console.error(err);
       Swal.fire("Payment initialization failed");
+      setLoading(false);
     }
   };
 
-
-  if (!course) return <div className="p-10 text-center">Loading...</div>;
+  if (!course) {
+    return (
+      <div className="min-h-screen flex items-center justify-center text-lg text-gray-600">
+        Loading course details…
+      </div>
+    );
+  }
 
   return (
-    <div className="min-h-screen bg-gray-100 flex justify-center py-10 px-4">
-      <div className="max-w-xl w-full bg-white shadow rounded-xl p-6">
-        <img src={course.thumbnailUrl} className="w-full h-48 object-cover rounded" />
+    <>
+    <Navbar /><br></br>
+    <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-blue-50 py-12 px-4">
+      <div className="max-w-5xl mx-auto grid grid-cols-1 lg:grid-cols-3 gap-8">
 
-        <h1 className="text-2xl font-bold mt-4">{course.title}</h1>
-        <p className="text-gray-600">By {course.instructor?.name}</p>
+        {/* LEFT – Course Info */}
+        <div className="lg:col-span-2 bg-white rounded-2xl shadow-lg p-6">
+          <img
+            src={course.thumbnailUrl}
+            alt={course.title}
+            className="w-full h-64 object-cover rounded-xl"
+          />
 
-        <p className="text-3xl font-bold text-blue-600 mt-4">₹{course.price}</p>
+          <h1 className="text-3xl font-bold text-gray-800 mt-6">
+            {course.title}
+          </h1>
 
-        <button
-          onClick={handleCheckout}
-          disabled={loading}
-          className="mt-6 w-full bg-blue-600 text-white py-3 rounded-lg text-lg"
-        >
-          {loading ? "Redirecting..." : "Proceed to Secure Payment"}
-          {/* Proceed to Secure Payment */}
-        </button>
+          <p className="text-gray-600 mt-2">
+            By <span className="font-medium">{course.instructor?.name}</span>
+          </p>
 
-        <p className="text-sm text-center text-gray-500 mt-3">
-          🔒 Powered by Stripe Checkout
-        </p>
+          <p className="text-gray-700 mt-4 leading-relaxed">
+            {course.description || "Learn industry-ready skills with this professionally designed course."}
+          </p>
+
+          {/* Course Highlights */}
+          <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-4">
+            {[
+              "Full lifetime access",
+              "Certificate of completion",
+              "Hands-on projects",
+              "Beginner friendly",
+            ].map((item, idx) => (
+              <div key={idx} className="flex items-center gap-2 text-gray-700">
+                <CheckCircle className="text-green-600" size={18} />
+                <span>{item}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* RIGHT – Payment Card */}
+        <div className="bg-white rounded-2xl shadow-xl p-6 h-fit sticky top-24">
+          <h2 className="text-xl font-semibold text-gray-800">
+            Course Price
+          </h2>
+
+          <p className="text-4xl font-bold text-blue-600 mt-4">
+            ₹{course.price}
+          </p>
+
+          <p className="text-sm text-gray-500 mt-1">
+            One-time payment · No subscription
+          </p>
+
+          <button
+            onClick={handleCheckout}
+            disabled={loading}
+            className="mt-6 w-full py-4 bg-blue-600 text-white text-lg font-semibold rounded-xl hover:bg-blue-700 transition shadow-lg flex items-center justify-center gap-2"
+          >
+            {loading ? "Redirecting…" : "Proceed to Secure Payment"}
+            <CreditCard size={20} />
+          </button>
+
+          {/* Trust Badges */}
+          <div className="mt-6 space-y-3 text-sm text-gray-600">
+            <div className="flex items-center gap-2">
+              <ShieldCheck className="text-green-600" size={18} />
+              <span>100% Secure payment via Stripe</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <ShieldCheck className="text-green-600" size={18} />
+              <span>No refund scams · Verified checkout</span>
+            </div>
+          </div>
+
+          <p className="text-xs text-center text-gray-500 mt-6">
+            🔒 Powered by Stripe Checkout
+          </p>
+        </div>
       </div>
     </div>
+    </>
   );
 }
