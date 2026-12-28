@@ -1,40 +1,193 @@
-# GetSkillz LMS
+# Get-Skillz LMS
 
-React/Vite client and Express 5 API with MongoDB. Use Node 24 and MongoDB 7. Install from the repository root.
+[![LMS checks](https://github.com/AmitKumar-990/LMS-Project/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/AmitKumar-990/LMS-Project/actions/workflows/ci.yml)
+
+Get-Skillz is a learning management system for publishing courses, teaching students, and tracking learning progress. Instructors can offer free or paid courses, build a question bank, and review assignments. Students can resume lessons across devices, take timed assessments, and print completion certificates.
+
+[Quick start](#quick-start) · [First course](#publish-your-first-course) · [Configuration](#configuration) · [Tests](#tests-and-build) · [Troubleshooting](#troubleshooting) · [Deployment](#deployment-and-upgrades)
+
+## Product tour
+
+| Student profile | Saved courses |
+| --- | --- |
+| [![Profile with personal details, security and assessment history](docs/screenshots/profile.png)](docs/screenshots/profile.png) | [![Searchable wishlist with course prices and links](docs/screenshots/wishlist.png)](docs/screenshots/wishlist.png) |
+| **Lesson editor** | **Course settings** |
+| [![Chapter description, transcript, preview and media controls](docs/screenshots/lessons.png)](docs/screenshots/lessons.png) | [![Course visibility, level and assessment settings](docs/screenshots/settings.png)](docs/screenshots/settings.png) |
+
+Screenshots use sample accounts and courses. Select an image to view it at full size.
+
+| Role | What you can do | Where to start |
+| --- | --- | --- |
+| Student | Search by topic, instructor, level or price. Save courses, enroll, bookmark videos, take notes, submit work and review results. | `/ExploreCourses`, `/my-courses`, `/profile` |
+| Instructor | Create lessons, upload videos and PDFs, set previews, offer discounts, publish assignments and track enrollments and sales. | `/instructor/dashboard`, `/instructor/my-courses` |
+| Administrator | Approve instructors, manage accounts, moderate courses and reviews, handle reports, issue refunds and inspect the activity log. | `/admin` |
+
+## Quick start
+
+Use **Node.js 24**, npm, Git and a running **MongoDB 7** instance. These versions match the [GitHub Actions workflow](.github/workflows/ci.yml). Run the commands from the repository root after cloning.
+
+### 1. Install both applications
 
 ```sh
+git clone https://github.com/AmitKumar-990/LMS-Project.git
+cd LMS-Project
 npm ci --prefix backend
 npm ci --prefix user
-cp backend/.env.example backend/.env
-cp user/.env.example user/.env
 ```
 
-Set a long random JWT_SECRET and your MongoDB URI. Start MongoDB, run `npm start --prefix backend`, then run `npm run dev --prefix user` in a second terminal. Check /health on port 5000. Open http://localhost:5173. Use origins without trailing slashes. VITE_API_URL excludes /api. Serve user/dist with SPA fallback to index.html and HTTPS in production.
+### 2. Create local configuration files
 
-## Course workflow
-
-Register an instructor. Create a draft, add chapters and assign section names. Each chapter is a lesson with optional transcript, PDF, video and preview. Settings controls publication, languages, difficulty, assessment criteria, discounts, and the course community. Archiving preserves existing students' access. Set REQUIRE_APPROVAL=true to require instructor approval before publication. Provision the first admin by assigning the admin role to a verified user through your trusted MongoDB administration console. Sign in again and visit /admin. Administrative changes are logged.
-
-Students can enroll for free or pay through hosted Stripe Checkout. The course community supports assignments, submissions, feedback, discussion, private notes, bookmarks and in-app reminders. See /profile for announcements, receipts, results and printable certificates. The assessment uses up to 25 teacher-authored questions if present. Otherwise, it sends course objectives and lesson content to Gemini. Only include material approved for that use. Expired attempts can be restarted.
-
-## Service configuration
-
-- Google needs an OAuth web client using the callback URL from backend/.env.example. Gmail SMTP uses EMAIL_USER and an app password for reset messages.
-- Cloudinary stores public thumbnails and promos. New lesson media uses authenticated uploads and two-hour download links. Confirm authenticated delivery, PDF settings and video playback with your account. Upload limits are 95 MiB for video and 10 MiB otherwise.
-- Use Stripe test mode first. Send checkout.session.completed and charge.refunded to POST /api/payments/webhook with the matching signing secret. Prices are INR. Stripe invoices are enabled and may carry fees. Full refunds revoke enrollment unless another successful payment exists. Partial refunds reduce revenue. Verify provider minimum amounts after discounts. Only process refunds from an authorized admin account.
-- Set GEMINI_API_KEY for AI generation. No AI key is needed for an instructor question bank. Service credentials belong only on the server.
-
-## Existing installations
-
-Back up and rehearse on staging first. Courses missing status are treated as published. Courses without lessons are excluded from discovery and new checkout until a lesson is added. Review legacy publications and enrollment records against actual receipts. Legacy public media URLs must be re-uploaded as protected assets and retired at the provider. This code does not migrate historical Cloudinary files, standalone Content documents or reconstruct missing transactions. Reconcile duplicates before creating unique review, wishlist and payment indexes. Replace any old nonunique stripePaymentIntentId index with a unique one after reconciliation. Finish or reconcile old checkout sessions before cutover because the new webhook uses Checkout Session metadata. Request fresh reset links after upgrading.
-
-## Verification
+The following command works in PowerShell, Bash and Command Prompt. It preserves existing environment files.
 
 ```sh
-TEST_MONGO_URI=mongodb://127.0.0.1:27017 npm test --prefix backend
+node -e "const fs=require('node:fs'); for(const dir of ['backend','user']) { const file=dir+'/.env'; if(!fs.existsSync(file)) fs.copyFileSync(file+'.example',file) }"
+```
+
+Generate a signing secret locally.
+
+```sh
+node -p "require('node:crypto').randomBytes(32).toString('hex')"
+```
+
+Paste the output after `JWT_SECRET=` in `backend/.env`. If MongoDB runs elsewhere, change `MONGO_URI` there too. Keep secrets out of Git and the browser bundle.
+
+### 3. Start the API and client
+
+In one terminal, start the API after MongoDB is running.
+
+```sh
+npm start --prefix backend
+```
+
+In a second terminal, run the frontend from the same repository root.
+
+```sh
+npm run dev --prefix user
+```
+
+Open [Get-Skillz](http://localhost:5173/) and [register an account](http://localhost:5173/register). The [API health check](http://localhost:5000/health) should return `{"ok":true}`.
+
+**No external service keys yet?** Email and password registration, sign-in, profile editing and the [automated test suite](#tests-and-build) work locally. A fresh database starts with an empty catalog. Creating a course in the browser requires Cloudinary for the mandatory thumbnail.
+
+## Publish your first course
+
+1. Configure Cloudinary, restart the API, and sign in as an instructor.
+2. Open **Add Course**, enter a title and description, upload a thumbnail, and set the price to **₹0** to try enrollment without Stripe.
+3. In **My Courses**, open **Manage Course → Chapters**. Add a lesson and optionally attach a video, PDF or transcript. Enable **Free preview** only for material visitors may see before enrollment.
+4. In **Settings**, open **Students & assignments** and add a multiple-choice question. A teacher-authored question bank lets you test grading without a Gemini key.
+5. Set **Visibility** to **Published** and save. The catalog lists published courses with at least one lesson. Archiving hides a course from new students while preserving existing access.
+6. Sign in as a student in another browser profile. Find the course, enroll, mark each lesson complete, and submit the final assessment. After passing, open **Profile → Assessment history** to print or save the certificate.
+
+### How the numbers work
+
+- **Progress** counts distinct completed lessons in the current course. The player saves playback positions separately.
+- **Unique students** counts each learner once across an instructor's courses. **Active enrollments** counts each active student–course pair. One learner enrolled in two courses adds one student and two enrollments.
+- **Net sales** uses recorded successful payments minus refunds, before fees. Free enrollments contribute no revenue. The seven-day charts use UTC calendar days.
+
+## Configuration
+
+Use [backend/.env.example](backend/.env.example) and [user/.env.example](user/.env.example) as the source of truth. Restart the affected process after editing its environment.
+
+| File | Variable | Purpose |
+| --- | --- | --- |
+| `backend/.env` | `MONGO_URI` | Defaults in the template to `mongodb://127.0.0.1:27017/getskillz`. |
+| `backend/.env` | `JWT_SECRET` | Required private signing secret. Use a different value in each environment. |
+| `backend/.env` | `PORT` | API port, normally `5000`. |
+| `backend/.env` | `CLIENT_URL` | Browser origin for CORS, redirects and email links. Default local value is `http://localhost:5173`. |
+| `backend/.env` | `REQUIRE_APPROVAL` | Set to `true` to require instructor approval before publication. Defaults to `false`. |
+| `user/.env` | `VITE_API_URL` | Public API origin, normally `http://localhost:5000`. The client appends `/api`. |
+
+Use origins without trailing slashes. Everything prefixed with `VITE_` can be read by the browser.
+
+### Optional integrations
+
+All credentials below belong in `backend/.env`.
+
+| Feature | Variables | Setup notes |
+| --- | --- | --- |
+| Cloudinary media | `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | Public thumbnails and promotional videos. New lesson media uses authenticated uploads and two-hour links. Limits are 95 MiB for video and 10 MiB for PDFs and thumbnails. |
+| Google sign-in | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_CALLBACK_URL` | Register the exact local redirect URI `http://localhost:5000/api/google/callback` in your OAuth web client. |
+| Password reset | `EMAIL_USER`, `EMAIL_PASS` | The mailer uses Gmail SMTP. Use an app password for the sending account. |
+| Gemini assessments | `GEMINI_API_KEY`, `GEMINI_MODEL` | The API uses up to 25 instructor questions first. With an empty bank, it requests 25 questions from Gemini using course and lesson material. Only send content you have permission to share. |
+| Stripe Checkout | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | Use test credentials during development. Checkout charges in INR and enables invoice creation. |
+
+### Test a paid enrollment
+
+Install the [Stripe CLI](https://docs.stripe.com/stripe-cli), sign in to your test environment and keep the listener running.
+
+```sh
+stripe login
+stripe listen --events checkout.session.completed,charge.refunded --forward-to http://localhost:5000/api/payments/webhook
+```
+
+Copy the listener's signing secret into `STRIPE_WEBHOOK_SECRET`, set the corresponding test-mode secret key, and restart the API. Buy a paid course through the app using a [Stripe test card](https://docs.stripe.com/testing). This creates the course and student metadata the webhook expects.
+
+The API verifies the webhook signature and payment details, records the payment and grants access. The return page checks that specific checkout session. A full refund revokes access unless another successful payment exists for that enrollment. Partial refunds reduce reported revenue.
+
+### Administrator access
+
+Public registration offers student and instructor roles. To create the first administrator, register an account, verify its identity, then use a trusted MongoDB administration tool to set that user's `role` to `admin`. Sign in again and open `/admin`. If instructor approval is enabled, approve the instructor before publishing.
+
+## Code map
+
+The React client uses Vite, Tailwind CSS, React Router, Axios and Recharts. The Express 5 API uses Mongoose for MongoDB, Passport for Google sign-in and JWTs for authenticated requests.
+
+| Location | Responsibility |
+| --- | --- |
+| [user/src/routes/AppRouter.jsx](user/src/routes/AppRouter.jsx) | Page routes, lazy loading and navigation guards |
+| [user/src/Pages](user/src/Pages) | Student, instructor and administration screens |
+| [user/src/component/editor](user/src/component/editor) | Lesson editing, media uploads, course settings and coupons |
+| [user/src/axiosInstance.js](user/src/axiosInstance.js) | API origin, authentication headers and expired sessions |
+| [backend/server.js](backend/server.js) | Database startup, middleware and route registration |
+| [backend/routes](backend/routes) and [controllers](backend/controllers) | HTTP endpoints, checkout, analytics and grading |
+| [backend/models](backend/models) | MongoDB schemas and indexes |
+| [backend/services/access.js](backend/services/access.js) | Catalog visibility, enrollment checks and progress calculation |
+
+## Tests and build
+
+Run the following commands from the repository root.
+
+```sh
+npm test --prefix backend
 npm test --prefix user
 npm run lint --prefix user
 npm run build --prefix user
 ```
 
-Use a disposable local MongoDB server. The integration test creates and removes a randomly named test database. Without TEST_MONGO_URI only unit tests run. The integration test uses locally generated Stripe events and a teacher question bank. Before launch, exercise real provider sandboxes, monitor request failures and webhook retries, and verify backups. No production deployment or external monitoring account is configured.
+**The MongoDB integration test is skipped unless you set `TEST_MONGO_URI`.** Use a disposable local MongoDB instance. The test creates and drops a randomly named database.
+
+Bash or Zsh
+
+```sh
+TEST_MONGO_URI=mongodb://127.0.0.1:27017 npm test --prefix backend
+```
+
+PowerShell
+
+```powershell
+$env:TEST_MONGO_URI = "mongodb://127.0.0.1:27017"
+npm test --prefix backend
+Remove-Item Env:TEST_MONGO_URI
+```
+
+The [API tests](backend/test/lms.test.js) exercise enrollment, progress, grading, wishlist updates, analytics and locally signed Stripe events. The [client test](user/tests/client.test.js) checks session headers and logout. GitHub Actions runs these checks, lint and the production build on pushes and pull requests. Live provider verification remains a separate step.
+
+## Troubleshooting
+
+| Symptom | What to check |
+| --- | --- |
+| API fails to start | Confirm MongoDB is reachable and `MONGO_URI`, `JWT_SECRET` and `CLIENT_URL` are set in `backend/.env`. |
+| Browser requests fail or hit `/api/api` | Match `CLIENT_URL` to the exact Vite origin. Remove `/api` from `VITE_API_URL` and restart Vite. |
+| A course is missing from Explore | Check publication, instructor approval, lesson count and active catalog filters. |
+| Payment confirmation stays pending | Check webhook delivery, signing secret and API logs before retrying payment. |
+| Final assessment is unavailable | Complete every current lesson, then verify the instructor question bank or Gemini configuration. |
+| A lesson link expires | Reload the course to request fresh media links. Confirm the asset still exists in Cloudinary. |
+
+## Deployment and upgrades
+
+- Build the frontend with the production API origin and serve `user/dist` over HTTPS. Configure the web host to return `index.html` for client-side routes such as `/profile`.
+- Run the API separately with `npm start --prefix backend`. Configure production origins, OAuth redirects and the Stripe webhook endpoint. Verify provider settings, invoice costs, payment minimums, media playback and reset email delivery.
+- **Before upgrading existing data**, back up MongoDB and rehearse on staging. Older courses with no status are treated as published. Review their visibility and check for courses with no lessons.
+- Reconcile duplicate payments, reviews and wishlist entries before creating unique indexes. Replace an older nonunique payment-intent index only after reconciliation. Review historical receipts and pending checkout sessions because the current webhook expects Checkout Session metadata.
+- Migrate any standalone legacy `Content` documents and re-upload old public lesson media as protected assets. Retire the old URLs at the provider. Request fresh password-reset links after upgrading.
+- Configure monitoring, webhook retry alerts and backups separately. The included workflow validates changes and does not deploy the application.
