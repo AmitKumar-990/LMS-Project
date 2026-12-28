@@ -1,26 +1,24 @@
 import { useEffect } from "react";
-import { useNavigate } from "react-router-dom";
-
+import api, { session, logout } from "../axiosInstance";
 export default function GoogleSuccess() {
-  const navigate = useNavigate();
-
   useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const token = params.get("token");
-
-    if (!token) {
-      console.error("Google login failed: No token");
-      navigate("/login");
-      return;
-    }
-
+    const token = location.hash.slice(1);
+    if (!token) return;
+    history.replaceState({}, "", location.pathname);
+    logout();
     localStorage.setItem("token", token);
-
-    // Small delay to ensure storage is written
-    setTimeout(() => {
-      navigate("/home");
-    }, 300);
-  }, [navigate]);
-
-  return <p>Logging you in with Google...</p>;
+    api
+      .get("/auth/me")
+      .then(({ data }) => {
+        session(token, data);
+        location.replace(
+          data.role === "instructor" ? "/instructor/dashboard" : "/",
+        );
+      })
+      .catch(() => {
+        logout();
+        location.replace("/login");
+      });
+  }, []);
+  return <p>Signing in…</p>;
 }

@@ -1,14 +1,10 @@
+import { logout } from "../axiosInstance";
 import { useNavigate } from "react-router-dom";
 import Swal from "sweetalert2";
 // import { LogOut } from "lucide-react";
 
 import { Link, useLocation } from "react-router-dom";
-import {
-  LayoutDashboard,
-  BookOpen,
-  PlusCircle,
-  LogOut,
-} from "lucide-react";
+import { LayoutDashboard, BookOpen, PlusCircle, LogOut } from "lucide-react";
 
 export default function InstructorSidebar() {
   const { pathname } = useLocation();
@@ -25,16 +21,16 @@ export default function InstructorSidebar() {
       confirmButtonText: "Logout",
     }).then((res) => {
       if (res.isConfirmed) {
-        localStorage.clear();
+        logout();
         navigate("/login");
       }
     });
   };
 
-
   if (role !== "instructor") return null;
 
   const menu = [
+    { label: "Account & sales", to: "/profile", icon: <BookOpen size={20} /> },
     {
       label: "Dashboard",
       to: "/instructor/dashboard",
@@ -53,16 +49,11 @@ export default function InstructorSidebar() {
   ];
 
   return (
-    <aside className="fixed left-0 top-0 w-64 h-screen bg-white border-r shadow-sm flex flex-col">
-
+    <aside className="hidden md:flex fixed left-0 top-0 w-64 h-screen bg-white border-r shadow-sm flex-col">
       {/* LOGO / BRAND */}
       <div className="px-6 py-5 border-b">
-        <h1 className="text-2xl font-bold text-blue-600">
-          Get-Skillz
-        </h1>
-        <p className="text-xs text-gray-500 mt-1">
-          Instructor Panel
-        </p>
+        <h1 className="text-2xl font-bold text-blue-600">Get-Skillz</h1>
+        <p className="text-xs text-gray-500 mt-1">Instructor Panel</p>
       </div>
 
       {/* MENU */}
@@ -76,9 +67,10 @@ export default function InstructorSidebar() {
               to={item.to}
               className={`
                 flex items-center gap-3 px-4 py-3 rounded-lg font-medium transition
-                ${active
-                  ? "bg-blue-600 text-white shadow"
-                  : "text-gray-700 hover:bg-gray-100"
+                ${
+                  active
+                    ? "bg-blue-600 text-white shadow"
+                    : "text-gray-700 hover:bg-gray-100"
                 }
               `}
             >
@@ -100,7 +92,6 @@ export default function InstructorSidebar() {
           <LogOut size={20} />
           Logout
         </button>
-
       </div>
     </aside>
   );

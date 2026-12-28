@@ -1,3 +1,4 @@
+import { logout } from "../axiosInstance";
 import { useNavigate } from "react-router-dom";
 import { useState } from "react";
 import Swal from "sweetalert2";
@@ -16,7 +17,7 @@ export default function InstructorTopbar() {
       confirmButtonText: "Logout",
     }).then((res) => {
       if (res.isConfirmed) {
-        localStorage.clear();
+        logout();
         navigate("/login");
       }
     });
@@ -24,15 +25,12 @@ export default function InstructorTopbar() {
 
   return (
     <header className="sticky top-0 z-40 bg-white border-b shadow-sm px-6 py-4 flex items-center justify-between">
-
       {/* LEFT */}
       <div>
         <h2 className="text-xl font-semibold text-gray-800">
           Instructor Dashboard
         </h2>
-        <p className="text-sm text-gray-500">
-          Manage courses & students
-        </p>
+        <p className="text-sm text-gray-500">Manage courses & students</p>
       </div>
 
       {/* CENTER SEARCH
@@ -47,11 +45,13 @@ export default function InstructorTopbar() {
 
       {/* RIGHT */}
       <div className="flex items-center gap-5 relative">
-
         {/* Notification */}
-        <button className="relative hover:text-blue-600 transition">
+        <button
+          aria-label="Notifications"
+          onClick={() => navigate("/profile")}
+          className="relative hover:text-blue-600 transition"
+        >
           <Bell size={22} />
-          <span className="absolute -top-1 -right-1 w-2 h-2 bg-red-500 rounded-full"></span>
         </button>
 
         {/* Profile */}
@@ -60,7 +60,7 @@ export default function InstructorTopbar() {
           className="flex items-center gap-2 hover:bg-gray-100 px-2 py-1 rounded-lg transition"
         >
           <img
-            src="/src/assets/5360344.png"
+            src="/assets/5360344.png"
             alt="profile"
             className="w-9 h-9 rounded-full object-cover"
           />

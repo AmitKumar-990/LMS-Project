@@ -1,5 +1,8 @@
 import express from "express";
-import { toggleWishlist, getWishlist } from "../controll/wishlistController.js";
+import {
+  toggleWishlist,
+  getWishlist,
+} from "../controllers/wishlistController.js";
 import { authMiddleware } from "../middleware/auth.js";
 
 const router = express.Router();

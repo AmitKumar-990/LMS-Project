@@ -1,170 +1,81 @@
-import { useEffect, useState } from "react";
-import { useParams } from "react-router-dom";
-import { startTest } from "../api/testAPI";
-import { CheckCircle, XCircle } from "lucide-react";
-
+import { useState, useEffect } from "react";
+import { useParams, Link } from "react-router-dom";
+import api from "../axiosInstance";
 export default function TestPage() {
   const { id } = useParams();
-
-  const [test, setTest] = useState(null);
-  const [answers, setAnswers] = useState({});
-  const [submitted, setSubmitted] = useState(false);
-  const [score, setScore] = useState(0);
-
+  const [test, setTest] = useState(null),
+    [result, setResult] = useState(null),
+    [answers, setAnswers] = useState([]),
+    [error, setError] = useState(""),
+    [now, setNow] = useState(Date.now);
   useEffect(() => {
-    startTest(id)
-      .then((res) => setTest(res.data))
-      .catch(() => setTest({ questions: [] }));
+    api
+      .post("/test/start/" + id)
+      .then(({ data }) => setTest(data))
+      .catch((err) =>
+        setError(
+          err.response?.data?.message || "Assessment unavailable. Retry later.",
+        ),
+      );
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(timer);
   }, [id]);
-
-  const handleSelect = (qIndex, option) => {
-    setAnswers({ ...answers, [qIndex]: option });
-  };
-
-  const handleSubmit = () => {
-    let marks = 0;
-    test.questions.forEach((q, index) => {
-      if (answers[index] === q.correctAnswer) marks++;
-    });
-    setScore(marks);
-    setSubmitted(true);
-  };
-
-  if (!test) {
-    return (
-      <div className="min-h-screen flex items-center justify-center text-lg text-gray-600">
-        Preparing your assessment…
-      </div>
-    );
+  async function submit() {
+    try {
+      const { data } = await api.post("/test/submit/" + test.id, {
+        answers: test.questions.map((_, i) => answers[i] ?? -1),
+      });
+      setResult(data);
+    } catch (e) {
+      setError(e.response?.data?.message || "Could not submit.");
+    }
   }
-
-  if (!test.questions || test.questions.length === 0) {
-    return (
-      <div className="p-10 text-center text-red-600">
-        No questions available for this course yet.
-      </div>
-    );
-  }
-
-  const total = test.questions.length;
-  const percentage = Math.round((score / total) * 100);
-  const passed = percentage >= 60;
-
-  /* RESULT VIEW */
-  if (submitted) {
-    return (
-      <div className="min-h-screen bg-gradient-to-br from-blue-50 to-white flex items-center justify-center p-6">
-        <div className="max-w-xl w-full bg-white shadow-xl rounded-2xl p-8 text-center">
-          <h1 className="text-3xl font-bold mb-6">Assessment Result</h1>
-
-          <div className="text-6xl font-bold text-blue-600 mb-4">
-            {percentage}%
-          </div>
-
-          <p className="text-lg text-gray-700">
-            Score: <strong>{score}</strong> / {total}
-          </p>
-
-          <div
-            className={`mt-6 flex items-center justify-center gap-2 text-xl font-semibold ${
-              passed ? "text-green-600" : "text-red-600"
-            }`}
-          >
-            {passed ? <CheckCircle size={28} /> : <XCircle size={28} />}
-            {passed ? "Passed" : "Failed"}
-          </div>
-
-          <p className="mt-4 text-gray-600">
-            {passed
-              ? "Congratulations! You are eligible for the certificate 🎓"
-              : "You can reattempt the test after revision."}
-          </p>
-
-          <button
-            onClick={() => window.location.reload()}
-            className="mt-8 px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition"
-          >
-            Reattempt Test
-          </button>
-        </div>
-      </div>
-    );
-  }
-
-  /* TEST VIEW  */
+  const seconds = test
+    ? Math.ceil((Date.parse(test.expiresAt) - now) / 1000)
+    : 0;
   return (
-    <div className="min-h-screen bg-gray-50 py-10 px-4">
-      <div className="max-w-4xl mx-auto">
-        {/* Header */}
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold text-gray-800">
-            Final Assessment
-          </h1>
-          <p className="text-gray-500 mt-1">
-            Answer all questions carefully
+    <main className="tools max-w-3xl mx-auto p-8">
+      <h1>Final assessment</h1>
+      {error ? (
+        <p>
+          {error} <a href="">Retry</a>
+        </p>
+      ) : result ? (
+        <p>
+          {result.passed ? "Passed" : "Keep practicing"} · {result.score}/
+          {result.total} <Link to="/profile">Results & certificates</Link>
+        </p>
+      ) : !test ? (
+        <p>Preparing your questions…</p>
+      ) : seconds <= 0 ? (
+        <p>
+          Time expired. <a href="">Start again</a>
+        </p>
+      ) : (
+        <>
+          <p className="sticky top-0 bg-white p-4">
+            {seconds}s remaining · Pass mark {test.passMark}%
           </p>
-
-          {/* Progress */}
-          <div className="mt-4 h-2 bg-gray-200 rounded-full overflow-hidden">
-            <div
-              className="h-full bg-blue-600 transition-all"
-              style={{
-                width: `${(Object.keys(answers).length / total) * 100}%`,
-              }}
-            />
-          </div>
-        </div>
-
-        {/* Questions */}
-        <div className="space-y-6">
           {test.questions.map((q, i) => (
-            <div
-              key={i}
-              className="bg-white rounded-xl shadow-sm border p-6"
-            >
-              <p className="font-semibold text-gray-800 mb-4">
+            <fieldset key={i} className="my-6">
+              <legend>
                 {i + 1}. {q.question}
-              </p>
-
-              <div className="space-y-3">
-                {q.options.map((opt, idx) => {
-                  const selected = answers[i] === opt;
-                  return (
-                    <label
-                      key={idx}
-                      className={`flex items-center gap-3 p-3 rounded-lg border cursor-pointer transition
-                        ${
-                          selected
-                            ? "border-blue-600 bg-blue-50"
-                            : "border-gray-200 hover:bg-gray-50"
-                        }`}
-                    >
-                      <input
-                        type="radio"
-                        name={`q-${i}`}
-                        checked={selected}
-                        onChange={() => handleSelect(i, opt)}
-                        className="accent-blue-600"
-                      />
-                      <span className="text-gray-700">{opt}</span>
-                    </label>
-                  );
-                })}
-              </div>
-            </div>
+              </legend>
+              {q.options.map((o, j) => (
+                <label className="block p-2" key={j}>
+                  <input
+                    type="radio"
+                    name={"q" + i}
+                    onChange={() => setAnswers((a) => ({ ...a, [i]: j }))}
+                  />{" "}
+                  {o}
+                </label>
+              ))}
+            </fieldset>
           ))}
-        </div>
-
-        {/* Submit Button */}
-        <div className="sticky bottom-0 bg-gray-50 pt-6 pb-4 mt-10">
-          <button
-            onClick={handleSubmit}
-            className="w-full py-4 bg-blue-600 text-white text-lg font-semibold rounded-xl hover:bg-blue-700 transition shadow-lg"
-          >
-            Submit Test
-          </button>
-        </div>
-      </div>
-    </div>
+          <button onClick={submit}>Submit answers</button>
+        </>
+      )}
+    </main>
   );
 }

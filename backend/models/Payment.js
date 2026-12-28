@@ -3,45 +3,51 @@ import mongoose from "mongoose";
 
 const { Schema } = mongoose;
 
-const PaymentSchema = new Schema({
+const PaymentSchema = new Schema(
+  {
     stripePaymentIntentId: {
-        type: String,
-        required: true,
-        index: true,
+      type: String,
+      required: true,
+      unique: true,
     },
     studentId: {
-        type: Schema.Types.ObjectId,
-        ref: "User",
-        required: true,
+      type: Schema.Types.ObjectId,
+      ref: "User",
+      required: true,
     },
     instructorId: {
-        type: Schema.Types.ObjectId,
-        ref: "User",
-        required: true,
+      type: Schema.Types.ObjectId,
+      ref: "User",
+      required: true,
     },
     courseId: {
-        type: Schema.Types.ObjectId,
-        ref: "Course",
-        required: true,
+      type: Schema.Types.ObjectId,
+      ref: "Course",
+      required: true,
     },
     amount: {
-        type: Number,
-        required: true,
+      type: Number,
+      required: true,
     },
     currency: {
-        type: String,
-        default: "inr",
+      type: String,
+      default: "inr",
     },
     status: {
-        type: String,
+      type: String,
     },
     createdAt: {
-        type: Date,
-        default: Date.now,
+      type: Date,
+      default: Date.now,
     },
+    invoiceId: String,
+    sessionId: String,
+    refunded: { type: Number, default: 0 },
     raw: {
-        type: Object, // optional full Stripe response
+      type: Object, // optional full Stripe response
     },
-}, { strict: false });
+  },
+  { strict: true },
+);
 
 export default mongoose.model("Payment", PaymentSchema);

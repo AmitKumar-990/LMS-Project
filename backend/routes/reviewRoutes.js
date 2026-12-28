@@ -1,5 +1,8 @@
 import express from "express";
-import { addReview, getCourseReviews } from "../controll/reviewController.js";
+import {
+  addReview,
+  getCourseReviews,
+} from "../controllers/reviewController.js";
 import { authMiddleware } from "../middleware/auth.js";
 
 const router = express.Router();

@@ -1,0 +1,206 @@
+import { Router } from "express";
+import { Entry } from "../models/Entry.js";
+import User from "../models/User.js";
+import Course from "../models/Course.js";
+import Enrollment from "../models/Enrollment.js";
+import Payment from "../models/Payment.js";
+import Review from "../models/Review.js";
+import Test from "../models/TestSession.js";
+import { role, check } from "../middleware/auth.js";
+import { active, progress } from "../services/access.js";
+import { refund } from "../controllers/paymentController.js";
+import { valid } from "../controllers/testController.js";
+const router = Router();
+router.get("/", async (req, res) => {
+  const author = req.user.id;
+  const ids = await Enrollment.distinct("courseId", {
+    studentId: author,
+    revoked: { $ne: true },
+  });
+  const tests = await Test.find({ userId: author, completed: true })
+    .select("courseId score passed submittedAt createdAt questions._id")
+    .populate("courseId", "title");
+  const payments = await Payment.find(
+    req.user.role === "admin"
+      ? {}
+      : req.user.role === "instructor"
+        ? { instructorId: author }
+        : { studentId: author },
+  )
+    .select("-raw -stripePaymentIntentId -sessionId")
+    .populate("courseId", "title")
+    .sort("-createdAt");
+  const notifications = await Entry.find({
+    $or: [
+      { author, kind: "reminder" },
+      { course: { $in: ids }, kind: { $in: ["announcement", "assignment"] } },
+    ],
+  })
+    .sort("-createdAt")
+    .populate("course", "title");
+  res.json({ tests, payments, notifications });
+});
+router.get("/admin", role("admin"), async (req, res) => {
+  const users = await User.find().select("name email role approved disabled");
+  const courses = await Course.find().select("title status category");
+  const reviews = await Review.find();
+  const activity = await Entry.find({
+    kind: { $in: ["report", "audit", "category", "setting"] },
+  }).sort("-createdAt");
+  res.json({ users, courses, reviews, activity });
+});
+router.post("/admin", role("admin"), async (req, res) => {
+  const { action, id, text } = req.body;
+  switch (action) {
+    case "enable":
+    case "disable":
+    case "approve":
+      check(id !== req.user.id);
+      check(
+        await User.findByIdAndUpdate(
+          id,
+          action === "approve"
+            ? { approved: true }
+            : { disabled: action === "disable", $inc: { version: 1 } },
+        ),
+        404,
+      );
+      break;
+    case "archive":
+    case "publish":
+      check(
+        await Course.findByIdAndUpdate(id, {
+          status: action === "archive" ? "archived" : "published",
+        }),
+        404,
+      );
+      break;
+    case "remove review":
+      await Review.findByIdAndDelete(id);
+      break;
+    case "refund":
+      await refund(await Payment.findById(id));
+      break;
+    case "category":
+    case "setting":
+      await Entry.create({ author: req.user.id, kind: action, text });
+      break;
+    case "remove":
+      await Entry.deleteOne({
+        _id: id,
+        kind: { $in: ["category", "setting", "report"] },
+      });
+      break;
+    default:
+      check(false);
+  }
+  await Entry.create({
+    author: req.user.id,
+    kind: "audit",
+    text: [req.user.id, action, id || text].join(" "),
+  });
+  res.sendStatus(200);
+});
+router.get("/settings", async (req, res) =>
+  res.json(
+    await Entry.find({ kind: { $in: ["category", "setting"] } })
+      .select("kind text")
+      .sort("-createdAt"),
+  ),
+);
+router.use("/course/:id", async (req, res, next) => {
+  const course = await Course.findById(req.params.id);
+  check(course, 404);
+  req.owner = course.instructor.equals(req.user._id);
+  check(
+    req.owner || (await Enrollment.exists(active(req.user.id, course.id))),
+    403,
+  );
+  req.course = course;
+  next();
+});
+import Coupon from "../models/Coupon.js";
+router.all("/course/:id/coupons", async (req, res) => {
+  check(req.owner, 403);
+  const course = req.course.id;
+  if (req.method === "POST") {
+    const { code, percent, expires } = req.body;
+    check(new Date(expires) > new Date());
+    await Coupon.create({ course, code, percent, expires });
+  } else if (req.method === "DELETE") {
+    await Coupon.deleteOne({ course, _id: req.body.id });
+  }
+  res.json(await Coupon.find({ course }));
+});
+router.get("/course/:id", async (req, res) => {
+  const course = req.course.id;
+  const filter = req.owner
+    ? { course, kind: { $nin: ["note", "bookmark", "reminder", "report"] } }
+    : {
+        course,
+        $or: [
+          { author: req.user.id },
+          { kind: { $in: ["discussion", "announcement", "assignment"] } },
+        ],
+      };
+  if (!req.owner) {
+    const submissions = await Entry.distinct("_id", {
+      author: req.user.id,
+      course,
+      kind: "submission",
+    });
+    filter.$or.push({ kind: "feedback", parent: { $in: submissions } });
+  }
+  const entries = await Entry.find(filter)
+    .populate("author", "name")
+    .sort("-createdAt");
+  const students = req.owner
+    ? (
+        await Enrollment.find({
+          courseId: course,
+          revoked: { $ne: true },
+        }).populate("studentId", "name")
+      ).map((e) => ({
+        name: e.studentId?.name,
+        progress: progress(req.course, e),
+      }))
+    : [];
+  res.json({ entries, students });
+});
+router.post("/course/:id", async (req, res) => {
+  const { kind, text, parent, chapter, position, due } = req.body;
+  const course = req.course.id;
+  check(
+    [
+      "discussion",
+      "report",
+      ...(req.owner
+        ? ["announcement", "assignment", "feedback", "question"]
+        : ["submission", "note", "bookmark", "reminder"]),
+    ].includes(kind),
+  );
+  if (kind === "question") check(valid(JSON.parse(text)));
+  if (kind === "submission" || kind === "feedback")
+    check(
+      await Entry.exists({
+        _id: parent,
+        course,
+        kind: kind === "submission" ? "assignment" : "submission",
+      }),
+    );
+  if (chapter) check(req.course.chapters.some((c) => c.equals(chapter)));
+  check(typeof text === "string" && text.trim());
+  res.json(
+    await Entry.create({
+      author: req.user.id,
+      kind,
+      text,
+      parent,
+      course,
+      chapter,
+      position,
+      due,
+    }),
+  );
+});
+export default router;

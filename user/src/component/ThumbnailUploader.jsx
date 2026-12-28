@@ -14,17 +14,12 @@ export default function ThumbnailUploader({ onUpload }) {
     setProgress(10);
 
     const formData = new FormData();
-    formData.append("file",file);
+    formData.append("file", file);
 
     try {
-      let fakeProgress = 10;
-      const interval = setInterval(() => {
-        fakeProgress += 10;
-        if (fakeProgress >= 90) clearInterval(interval);
-        setProgress(fakeProgress);
-      }, 200);
-
-      const { data } = await uploadThumbnail(formData);
+      const { data } = await uploadThumbnail(formData, (e) => {
+        if (e.total) setProgress(Math.round((100 * e.loaded) / e.total));
+      });
 
       setProgress(100);
       setTimeout(() => setProgress(0), 700);

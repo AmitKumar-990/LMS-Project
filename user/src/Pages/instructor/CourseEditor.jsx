@@ -7,6 +7,7 @@ import InstructorTopbar from "../../component/InstructorTopbar";
 
 import OverviewTab from "../../component/editor/OverviewTab";
 import ChaptersTab from "../../component/editor/ChapterTab";
+import MediaTab from "../../component/editor/MediaTab";
 import SettingsTab from "../../component/editor/SettingsTab";
 
 import { getCourseById as apiGetCourse } from "../../api/courseAPI";
@@ -66,6 +67,12 @@ export default function CourseEditor() {
 
       <div className="md:ml-64 w-full">
         <InstructorTopbar />
+        <nav className="md:hidden p-4 flex flex-wrap gap-4">
+          <a href="/instructor/dashboard">Dashboard</a>
+          <a href="/instructor/my-courses">Courses</a>
+          <a href="/instructor/add-course">New course</a>
+          <a href="/profile">Account</a>
+        </nav>
 
         <div className="p-6 max-w-7xl mx-auto">
           {/* Header */}
@@ -119,11 +126,18 @@ export default function CourseEditor() {
             )}
 
             {activeTab === "Chapters" && (
-              <ChaptersTab course={course} refresh={fetchCourse} />
+              <ChaptersTab
+                key={JSON.stringify(course.chapters)}
+                course={course}
+                refresh={fetchCourse}
+              />
             )}
 
             {activeTab === "Settings" && (
-              <SettingsTab course={course} refresh={fetchCourse} />
+              <>
+                <SettingsTab course={course} refresh={fetchCourse} />
+                <MediaTab course={course} refresh={fetchCourse} />
+              </>
             )}
           </div>
         </div>

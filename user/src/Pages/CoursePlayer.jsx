@@ -2,17 +2,19 @@ import { useEffect, useRef, useState } from "react";
 import { useNavigate, useParams, useLocation } from "react-router-dom";
 import Navbar from "../component/home/Navbar";
 import { getCourseById } from "../api/courseAPI";
-// import { updateUserProgress, getUserProgress } from "../api/progressAPI";
+import api from "../axiosInstance";
 
 export default function CoursePlayer() {
   const { id } = useParams();
   const navigate = useNavigate();
   const { search } = useLocation();
 
-  const chapterIndex = Number(new URLSearchParams(search).get("chapter")) || 0;
+  const params = new URLSearchParams(search);
 
   const [course, setCourse] = useState(null);
-  const [currentChapter, setCurrentChapter] = useState(null);
+  const [saved, setSaved] = useState({});
+  const [error, setError] = useState("");
+  const last = useRef(-1);
   const [progress, setProgress] = useState(0);
 
   const videoRef = useRef(null);
@@ -26,50 +28,73 @@ export default function CoursePlayer() {
   };
 
   useEffect(() => {
-    (async () => {
-      try {
-        const res = await getCourseById(id);
-        const courseData = res.data;
-
-        setCourse(courseData);
-        setCurrentChapter(courseData.chapters?.[chapterIndex] || null);
-
-        // const prog = await getUserProgress(id);
-        // const p = prog?.data?.progress || 0;
-        // setProgress(p);
-
-      } catch (err) {
-        console.error("Course load failed:", err);
-        setCourse(null);
-      }
-    })();
-  }, [id, chapterIndex]);
-
-  if (!course) return <div className="p-10">Loading course...</div>;
-
-  if (!currentChapter) {
-    return (
-      <div className="p-10 text-red-600 font-semibold">
-        This chapter is missing or was deleted.
-      </div>
-    );
+    let active = true;
+    Promise.all([getCourseById(id), api.get("/enrollments/progress/" + id)])
+      .then(([c, p]) => {
+        if (active) {
+          setCourse(c.data);
+          setSaved(p.data);
+          setProgress(p.data.progress);
+        }
+      })
+      .catch(() => {
+        if (active) setError("Unable to load course. Check your enrollment.");
+      });
+    return () => {
+      active = false;
+    };
+  }, [id]);
+  if (!course) return <p className="p-16">{error || "Loading course…"}</p>;
+  const chapters = course.chapters;
+  const chapterIndex = params.has("chapter")
+    ? Number(params.get("chapter"))
+    : Math.max(
+        0,
+        chapters.findIndex((c) => c._id === saved.lastChapter),
+      );
+  const currentChapter = chapters[chapterIndex];
+  if (!currentChapter) return <p className="p-16">Lesson unavailable.</p>;
+  async function save(complete = false) {
+    const position = complete
+      ? 0
+      : Math.floor(videoRef.current?.currentTime || 0);
+    try {
+      const { data } = await api.put("/enrollments/progress/" + id, {
+        chapter: currentChapter._id,
+        position,
+        complete,
+      });
+      if (complete) setProgress(data.progress);
+      setSaved((old) => ({
+        ...old,
+        positions: { ...old.positions, [currentChapter._id]: position },
+      }));
+      setError("");
+    } catch {
+      setError("Progress could not be saved. Please retry.");
+    }
   }
-
-  const chapters = course.chapters || [];
-
-  const handleMarkCompleted = async () => {
-    const total = chapters.length;
-    const newProgress = Math.round(((chapterIndex + 1) / total) * 100);
-
-    setProgress(newProgress);
-    // await updateUserProgress(id, { progress: newProgress });
-  };
-
+  const handleMarkCompleted = () => save(true);
+  async function annotate(kind) {
+    const text = prompt(kind === "bookmark" ? "Bookmark label" : "Lesson note");
+    if (text)
+      try {
+        await api.post("/workspace/course/" + id, {
+          kind,
+          text,
+          chapter: currentChapter._id,
+          position: Math.floor(videoRef.current?.currentTime || 0),
+        });
+        setError("Saved in course community.");
+      } catch {
+        setError("Could not save.");
+      }
+  }
   return (
     <>
       <Navbar />
 
-      <div className="pt-24 min-h-screen bg-gray-100 flex">
+      <div className="pt-24 min-h-screen bg-gray-100 flex flex-col md:flex-row">
         <div className="flex-1 px-6 pb-10">
           <div
             className="relative w-full overflow-hidden rounded-xl shadow-lg"
@@ -77,7 +102,26 @@ export default function CoursePlayer() {
           >
             {currentChapter.videoUrl ? (
               <video
+                key={currentChapter._id}
                 ref={videoRef}
+                onLoadedMetadata={(e) => {
+                  e.target.currentTime = Number(
+                    params.get("at") ??
+                      saved.positions?.[currentChapter._id] ??
+                      0,
+                  );
+                  e.target.playbackRate = playbackSpeed;
+                }}
+                onTimeUpdate={(e) => {
+                  const t = Math.floor(e.target.currentTime);
+                  if (t && t % 10 === 0 && last.current !== t) {
+                    last.current = t;
+                    save();
+                  }
+                }}
+                onPause={(e) => {
+                  if (!e.target.ended) save();
+                }}
                 src={currentChapter.videoUrl}
                 controls
                 className="absolute top-0 left-0 w-full h-full object-cover rounded-xl"
@@ -122,18 +166,25 @@ export default function CoursePlayer() {
             </div>
           </div>
 
+          <div className="tools my-4">
+            <button onClick={handleMarkCompleted}>Mark complete</button>{" "}
+            <button onClick={() => annotate("note")}>Add note</button>{" "}
+            <button onClick={() => annotate("bookmark")}>Bookmark</button>{" "}
+            <a href={"/course/" + id + "/community"}>Community & assignments</a>
+            <p role="status">{error}</p>
+          </div>
           {progress === 100 && (
             <div className="mt-8">
               <button
                 onClick={() => navigate(`/course/${id}/start-test`)}
                 className="px-6 py-3 bg-purple-600 text-white rounded-lg shadow hover:bg-purple-700 transition text-lg font-semibold"
               >
-                Start Final AI Assessment
+                Start Final assessment
               </button>
 
               <p className="text-sm text-gray-500 mt-2">
-                Complete this AI-generated test to receive your certificate on
-                the basis of your performance.
+                Complete this test to receive your certificate on the basis of
+                your performance.
               </p>
             </div>
           )}
@@ -198,7 +249,7 @@ export default function CoursePlayer() {
           </div>
         </div>
 
-        <div className="w-80 bg-white border-l shadow-inner p-5 overflow-y-auto sticky top-20 h-[calc(100vh-80px)]">
+        <div className="w-full md:w-80 bg-white border-l shadow-inner p-5 overflow-y-auto sticky top-20 h-[calc(100vh-80px)]">
           <h2 className="text-xl font-semibold mb-4">Course Content</h2>
 
           <div className="space-y-2">
@@ -213,7 +264,9 @@ export default function CoursePlayer() {
                       : "bg-gray-100 hover:bg-gray-200"
                   }`}
               >
-                <div className="font-semibold">{ch.title}</div>
+                <div className="font-semibold">
+                  {ch.section} {ch.title}
+                </div>
                 <div className="text-sm text-gray-600 line-clamp-2">
                   {ch.description}
                 </div>

@@ -1,0 +1,196 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import mongoose from "mongoose";
+import Stripe from "stripe";
+import { progress } from "../services/access.js";
+import { valid } from "../controllers/testController.js";
+import Payment from "../models/Payment.js";
+import User from "../models/User.js";
+const question = {
+  question: "Two plus two?",
+  options: ["3", "4", "5", "6"],
+  correctAnswer: 1,
+};
+test("progress counts unique current lessons", () => {
+  assert.equal(
+    progress(
+      { chapters: [{ _id: "a" }, { _id: "b" }] },
+      { completed: ["b", "b", "c"] },
+    ),
+    50,
+  );
+  assert.equal(progress({ chapters: [] }, { completed: [] }), 0);
+});
+test("question schema", () => {
+  assert.ok(valid(question));
+  assert.ok(!valid({ ...question, correctAnswer: 4 }));
+});
+test(
+  "student, instructor, payment and admin workflows",
+  { skip: !process.env.TEST_MONGO_URI },
+  async (t) => {
+    Object.assign(process.env, {
+      JWT_SECRET: crypto.randomUUID(),
+      STRIPE_SECRET_KEY: "sk_test_local",
+      STRIPE_WEBHOOK_SECRET: crypto.randomUUID(),
+    });
+    const { app } = await import("../server.js");
+    await mongoose.connect(process.env.TEST_MONGO_URI, {
+      dbName: "test_" + crypto.randomUUID().replaceAll("-", ""),
+    });
+    const server = app.listen(0, "127.0.0.1");
+    await new Promise((r) => server.once("listening", r));
+    t.after(async () => {
+      server.close();
+      await mongoose.connection.dropDatabase();
+      await mongoose.disconnect();
+    });
+    const base = "http://127.0.0.1:" + server.address().port + "/api/";
+    async function call(
+      path,
+      token,
+      body,
+      method = body ? "POST" : "GET",
+      status = 200,
+    ) {
+      const r = await fetch(base + path, {
+        method,
+        headers: {
+          "Content-Type": "application/json",
+          ...(token ? { Authorization: "Bearer " + token } : {}),
+        },
+        body: JSON.stringify(body),
+      });
+      const text = await r.text();
+      assert.equal(r.status, status, path + " " + text.slice(0, 80));
+      return text.startsWith("{") || text.startsWith("[")
+        ? JSON.parse(text)
+        : text;
+    }
+    async function account(role) {
+      const body = {
+        name: role,
+        role,
+        password: "sample-password",
+        email: role + "@example.com",
+      };
+      const { user } = await call("auth/register", null, body, "POST", 201);
+      assert.ok(!user.password);
+      return call("auth/login", null, body);
+    }
+    const { token: i, user: teacher } = await account("instructor");
+    const { token: s, user: student } = await account("student");
+    const c = await call(
+      "course/create",
+      i,
+      { title: "Math", price: 0 },
+      "POST",
+      201,
+    );
+    const id = c._id;
+    assert.equal((await call("course/all")).total, 0);
+    const lesson = await call(
+      "chapter/create",
+      i,
+      { courseId: id, title: "Addition" },
+      "POST",
+      201,
+    );
+    await call(
+      "chapter/update/" + lesson._id,
+      i,
+      { description: "Introduction" },
+      "PUT",
+    );
+    await call("course/update/" + id, i, { status: "published" }, "PUT");
+    assert.equal((await call("course/all?q=Math")).total, 1);
+    assert.equal(
+      (await call("course/" + id)).chapters[0].description,
+      undefined,
+    );
+    await call("payments/create-checkout-session", s, { courseId: id });
+    assert.equal(
+      (await call("course/" + id, s)).chapters[0].description,
+      "Introduction",
+    );
+    const path = "enrollments/progress/" + id;
+    await call(
+      path,
+      s,
+      { chapter: lesson._id, complete: true, position: 7 },
+      "PUT",
+    );
+    assert.equal((await call(path, s)).progress, 100);
+    assert.equal((await call("enrollments/my", s))[0].progress, 100);
+    await call("reviews/add", s, { courseId: id, rating: 5, review: "Great" });
+    await call("wishlist/toggle", s, { courseId: id });
+    const hub = "workspace/course/" + id;
+    const discounts = await call(hub + "/coupons", i, {
+      code: "early",
+      percent: 20,
+      expires: new Date(Date.now() + 86400000),
+    });
+    assert.equal(discounts[0].code, "EARLY");
+    await call(hub, i, { kind: "question", text: JSON.stringify(question) });
+    const task = await call(hub, i, { kind: "assignment", text: "Practice" });
+    await call(hub, s, { kind: "submission", parent: task._id, text: "Done" });
+    assert.equal((await call(hub, i)).students[0].progress, 100);
+    const quiz = await call("test/start/" + id, s, {});
+    assert.equal(quiz.questions[0].correctAnswer, undefined);
+    assert.equal(
+      (await call("test/submit/" + quiz.id, s, { answers: [1] })).passed,
+      true,
+    );
+    assert.equal((await call("workspace", s)).tests[0].passed, true);
+    const paid = await call(
+      "course/create",
+      i,
+      { title: "Advanced math", price: 100 },
+      "POST",
+      201,
+    );
+    async function webhook(type, object) {
+      const payload = JSON.stringify({ type, data: { object } });
+      const signature = Stripe.webhooks.generateTestHeaderString({
+        payload,
+        secret: process.env.STRIPE_WEBHOOK_SECRET,
+      });
+      const r = await fetch(base + "payments/webhook", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "stripe-signature": signature,
+        },
+        body: payload,
+      });
+      assert.equal(r.status, 200);
+    }
+    const session = {
+      mode: "payment",
+      payment_status: "paid",
+      currency: "inr",
+      payment_intent: "pi_sample",
+      id: "cs_sample",
+      amount_subtotal: 10000,
+      amount_total: 10000,
+      metadata: {
+        courseId: paid._id,
+        studentId: student._id,
+        instructorId: teacher._id,
+        amount: "10000",
+      },
+    };
+    for (let n = 0; n < 2; n++)
+      await webhook("checkout.session.completed", session);
+    assert.equal(await Payment.countDocuments(), 1);
+    assert.equal((await call("payments/status/cs_sample", s)).ready, true);
+    assert.equal((await call("analytics/instructor", i)).totalEarnings, 100);
+    await webhook("charge.refunded", {
+      payment_intent: "pi_sample",
+      amount_refunded: 10000,
+    });
+    assert.equal((await call("payments/status/cs_sample", s)).ready, false);
+    await User.findByIdAndUpdate(student._id, { role: "admin" });
+    assert.equal((await call("workspace/admin", s)).users.length, 2);
+  },
+);

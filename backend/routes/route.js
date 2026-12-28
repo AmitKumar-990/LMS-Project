@@ -1,11 +1,10 @@
 import express from "express";
-import passport from "passport";
 import {
-    registerUser,
-    loginUser,
-    forgotPassword,
-    resetPassword,
-} from "../controll/authcontrol.js";
+  registerUser,
+  loginUser,
+  forgotPassword,
+  resetPassword,
+} from "../controllers/authcontrol.js";
 
 const router = express.Router();
 
@@ -15,18 +14,31 @@ router.post("/login", loginUser);
 router.post("/forgot-password", forgotPassword);
 router.post("/reset-password", resetPassword);
 
-router.get(
-    "/google",
-    passport.authenticate("google", { scope: ["profile", "email"] })
-);
-
-router.get(
-    "/google/callback",
-    passport.authenticate("google", { failureRedirect: "/login" }),
-    (req, res) => {
-        // You can redirect to frontend dashboard here
-        res.json({ message: "Google Login Successful", user: req.user });
-    }
-);
-
+import { authMiddleware, profile, check } from "../middleware/auth.js";
+import bcrypt from "bcryptjs";
+router.get("/me", authMiddleware, (req, res) => res.json(profile(req.user)));
+router.put("/me", authMiddleware, async (req, res) => {
+  const { name, password, currentPassword } = req.body;
+  const user = await req.user.constructor
+    .findById(req.user.id)
+    .select("+password");
+  if (name) {
+    check(typeof name === "string" && name.trim().length > 0);
+    user.name = name.trim();
+  }
+  if (password) {
+    check(
+      typeof password === "string" &&
+        password.length >= 8 &&
+        Buffer.byteLength(password) <= 72 &&
+        (await bcrypt.compare(String(currentPassword), user.password)),
+      400,
+      "Check current password and new password length",
+    );
+    user.password = await bcrypt.hash(password, 12);
+    user.version = (user.version || 0) + 1;
+  }
+  await user.save();
+  res.json(profile(user));
+});
 export default router;

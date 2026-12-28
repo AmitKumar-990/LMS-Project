@@ -39,7 +39,6 @@ export default function Register() {
       });
 
       setTimeout(() => navigate("/login"), 1800);
-
     } catch (err) {
       Swal.fire({
         icon: "error",
@@ -63,7 +62,6 @@ export default function Register() {
       `}</style>
 
       <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100 flex items-center justify-center p-6">
-
         <div
           aria-hidden="true"
           className="pointer-events-none fixed -bottom-32 -right-20 w-96 h-96 rounded-full 
@@ -71,12 +69,18 @@ export default function Register() {
         />
 
         <main className="relative z-10 w-full max-w-md bg-white rounded-2xl shadow-2xl p-8">
-          
           <div className="text-center mb-6">
-            <img src="/src/assets/logo.png" className="mx-auto w-12 h-12 mb-3" alt="Logo" />
-            <h1 className="text-2xl font-bold text-gray-800">Create Your Account</h1>
+            <img
+              src="/assets/logo.png"
+              className="mx-auto w-12 h-12 mb-3"
+              alt="Logo"
+            />
+            <h1 className="text-2xl font-bold text-gray-800">
+              Create Your Account
+            </h1>
             <p className="text-gray-500 text-sm mt-1">
-              Join <span className="font-semibold">Get-Skillz</span> and start learning today.
+              Join <span className="font-semibold">Get-Skillz</span> and start
+              learning today.
             </p>
           </div>
 
@@ -100,9 +104,10 @@ export default function Register() {
 
           {role && (
             <form onSubmit={handleRegister} className="space-y-4">
-
               <label className="block">
-                <span className="text-sm font-medium text-gray-700">Full Name</span>
+                <span className="text-sm font-medium text-gray-700">
+                  Full Name
+                </span>
                 <input
                   type="text"
                   placeholder="Enter name shown to Student"
@@ -126,7 +131,9 @@ export default function Register() {
               </label>
 
               <label className="block">
-                <span className="text-sm font-medium text-gray-700">Password</span>
+                <span className="text-sm font-medium text-gray-700">
+                  Password
+                </span>
                 <input
                   type="password"
                   placeholder="••••••••"
@@ -148,7 +155,6 @@ export default function Register() {
               >
                 {loading ? "Creating Account..." : "Create Account"}
               </button>
-
             </form>
           )}
 

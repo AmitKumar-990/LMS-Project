@@ -1,13 +1,42 @@
 import mongoose from "mongoose";
 
-const CourseSchema = new mongoose.Schema({
+const CourseSchema = new mongoose.Schema(
+  {
     title: { type: String, required: true },
     description: String,
     category: String,
-    price: { type: Number, default: 0 },
+    price: {
+      type: Number,
+      min: 0,
+      max: 999999,
+      default: 0,
+      validate: (v) => Number(v.toFixed(2)) === v,
+    },
+    status: {
+      type: String,
+      enum: ["draft", "published", "archived"],
+      default: "draft",
+    },
+    difficulty: {
+      type: String,
+      enum: ["Beginner", "Intermediate", "Advanced"],
+      default: "Beginner",
+    },
+    promoUrl: String,
+    language: String,
+    prerequisites: String,
+    objectives: String,
+    passMark: { type: Number, min: 1, max: 100, default: 60 },
+    minutes: { type: Number, min: 1, max: 180, default: 30 },
     thumbnailUrl: String,
-    instructor: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
+    instructor: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      required: true,
+    },
     chapters: [{ type: mongoose.Schema.Types.ObjectId, ref: "Chapter" }],
-}, { timestamps: true });
+  },
+  { timestamps: true },
+);
 
 export default mongoose.model("Course", CourseSchema);

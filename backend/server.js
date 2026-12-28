@@ -1,6 +1,5 @@
+import "dotenv/config";
 import express from "express";
-import dotenv from "dotenv";
-dotenv.config();
 
 import cors from "cors";
 import connectDB from "./config/db.js";
@@ -17,41 +16,64 @@ import paymentRoutes from "./routes/paymentRoute.js";
 import enrollmentRoutes from "./routes/enrollmentRoutes.js";
 import testRoutes from "./routes/testRoutes.js";
 
-import instructorDashboardRoute from "./routes/instructorDashboardRoute.js";
+import review from "./routes/reviewRoutes.js";
+import wishlist from "./routes/wishlistRoutes.js";
+import workspace from "./routes/workspace.js";
+import { stripeWebhook } from "./controllers/paymentController.js";
+import { authMiddleware as auth, role } from "./middleware/auth.js";
+import { pathToFileURL } from "node:url";
 
-connectDB();
-
-const app = express();
-
-app.use(cors({
-    origin: "http://localhost:5173",
-    credentials: true,
-}));
-
+export const app = express();
+app.disable("x-powered-by");
+app.use(cors({ origin: process.env.CLIENT_URL || "http://localhost:5173" }));
 app.post(
-    "/api/payments/webhook",
-    express.raw({ type: "application/json" }),
-    (req, res, next) => {
-        req.rawBody = req.body;
-        next();
-    }
+  "/api/payments/webhook",
+  express.raw({ type: "application/json" }),
+  stripeWebhook,
 );
-
-app.use(express.json({ limit: "1gb" }));
-app.use(express.urlencoded({ limit: "1gb", extended: true }));
-
+app.use(express.json({ limit: "256kb" }));
 app.use(passport.initialize());
-
+app.get("/health", (_, res) => res.json({ ok: true }));
 app.use("/api/auth", authRoutes);
-app.use("/api", googleRoutes);
+if (process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET)
+  app.use("/api", googleRoutes);
 app.use("/api/course", courseRoutes);
-app.use("/api/chapter", chapterRoutes);
-app.use("/api/content", contentRoutes);
-app.use("/api/analytics", analyticsRoutes);
-app.use("/api/payments", paymentRoutes);
-app.use("/api/enrollments", enrollmentRoutes);
-app.use("/api/test", testRoutes);
-
-
-const PORT = process.env.PORT || 5000;
-app.listen(PORT, () => console.log("Server running on port", PORT));
+app.use("/api/chapter", auth, role("instructor"), chapterRoutes);
+app.use("/api/content", auth, role("instructor"), contentRoutes);
+app.use("/api/analytics", auth, role("instructor"), analyticsRoutes);
+app.use("/api/payments", auth, paymentRoutes);
+app.use("/api/enrollments", auth, enrollmentRoutes);
+app.use("/api/test", auth, testRoutes);
+app.use("/api/reviews", review);
+app.use("/api/wishlist", auth, wishlist);
+app.use("/api/workspace", auth, workspace);
+app.use((req, res) => res.status(404).json({ message: "Not found" }));
+app.use((err, req, res, next) => {
+  if (res.headersSent) return next(err);
+  const status =
+    err.code === 11000
+      ? 409
+      : err.name === "CastError" ||
+          err.name === "ValidationError" ||
+          err.name === "MulterError"
+        ? 400
+        : err.status || 500;
+  console.error(req.method, req.path, status, err.name);
+  res
+    .status(status)
+    .json({
+      message:
+        status >= 500
+          ? "Service unavailable. Try again later."
+          : err.publicMessage || "Invalid request",
+    });
+});
+if (
+  process.argv[1] &&
+  import.meta.url === pathToFileURL(process.argv[1]).href
+) {
+  for (const key of ["MONGO_URI", "JWT_SECRET", "CLIENT_URL"])
+    if (!process.env[key]) throw Error("Missing " + key);
+  await connectDB();
+  app.listen(process.env.PORT || 5000);
+}

@@ -1,3 +1,5 @@
+import { useEffect } from "react";
+import api from "../../axiosInstance";
 import { useState } from "react";
 import { createCourse } from "../../api/courseAPI";
 import { useNavigate } from "react-router-dom";
@@ -13,11 +15,20 @@ export default function AddCourse() {
     title: "",
     description: "",
     category: "",
-    price: "",
+    price: 0,
     thumbnailUrl: "",
   });
 
   const navigate = useNavigate();
+  const [categories, setCategories] = useState([]);
+  useEffect(() => {
+    api
+      .get("/workspace/settings")
+      .then(({ data }) =>
+        setCategories(data.filter((x) => x.kind === "category")),
+      )
+      .catch(() => setCategories([]));
+  }, []);
 
   const handleInput = (e) => {
     setForm({ ...form, [e.target.name]: e.target.value });
@@ -50,8 +61,14 @@ export default function AddCourse() {
     <div className="flex bg-gray-100 min-h-screen">
       <InstructorSidebar />
 
-      <div className="ml-64 w-full">
+      <div className="md:ml-64 w-full">
         <InstructorTopbar />
+        <nav className="md:hidden p-4 flex flex-wrap gap-4">
+          <a href="/instructor/dashboard">Dashboard</a>
+          <a href="/instructor/my-courses">Courses</a>
+          <a href="/instructor/add-course">New course</a>
+          <a href="/profile">Account</a>
+        </nav>
 
         <div className="p-8 max-w-6xl mx-auto">
           {/* Page Header */}
@@ -83,9 +100,7 @@ export default function AddCourse() {
 
               {form.thumbnailUrl && (
                 <div className="mt-6">
-                  <p className="text-sm font-medium mb-2">
-                    Thumbnail Preview
-                  </p>
+                  <p className="text-sm font-medium mb-2">Thumbnail Preview</p>
                   <img
                     src={form.thumbnailUrl}
                     alt="Thumbnail"
@@ -99,9 +114,7 @@ export default function AddCourse() {
             <div className="lg:col-span-2 bg-white rounded-xl shadow p-8 space-y-6">
               {/* Title */}
               <div>
-                <label className="block font-medium mb-1">
-                  Course Title
-                </label>
+                <label className="block font-medium mb-1">Course Title</label>
                 <input
                   name="title"
                   onChange={handleInput}
@@ -127,21 +140,23 @@ export default function AddCourse() {
               {/* Category & Price */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div>
-                  <label className="block font-medium mb-1">
-                    Category
-                  </label>
+                  <label className="block font-medium mb-1">Category</label>
                   <input
                     name="category"
+                    list="categories"
                     onChange={handleInput}
                     className="w-full p-3 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none"
                     placeholder="e.g. Web Development"
                   />
+                  <datalist id="categories">
+                    {categories.map((c) => (
+                      <option key={c._id} value={c.text} />
+                    ))}
+                  </datalist>
                 </div>
 
                 <div>
-                  <label className="block font-medium mb-1">
-                    Price (₹)
-                  </label>
+                  <label className="block font-medium mb-1">Price (₹)</label>
                   <div className="relative">
                     <IndianRupee
                       className="absolute left-3 top-3 text-gray-400"

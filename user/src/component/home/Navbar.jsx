@@ -1,3 +1,4 @@
+import { logout } from "../../axiosInstance";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import { useState, useEffect, useRef } from "react";
 import Swal from "sweetalert2";
@@ -43,7 +44,7 @@ export default function Navbar() {
       cancelButtonText: "Cancel",
     }).then((result) => {
       if (result.isConfirmed) {
-        localStorage.clear();
+        logout();
         navigate("/login");
       }
     });
@@ -52,19 +53,20 @@ export default function Navbar() {
   return (
     <nav className="w-full bg-white/90 backdrop-blur shadow fixed top-0 left-0 z-50">
       <div className="max-w-[1300px] mx-auto px-6 py-3 flex items-center justify-between">
-
         {/* LOGO */}
         <div
           onClick={() => navigate("/")}
           className="flex items-center gap-2 cursor-pointer hover:scale-105 transition"
         >
-          <img src="/src/assets/logo.png" className="w-8" alt="Logo" />
+          <img src="/assets/logo.png" className="w-8" alt="Logo" />
           <h1 className="text-2xl font-bold text-blue-700">Get-Skillz</h1>
         </div>
 
         {/* DESKTOP MENU */}
         <div className="hidden md:flex items-center gap-6 text-gray-700 font-medium">
-          <Link to="/" className={isActive("/")}>Home</Link>
+          <Link to="/" className={isActive("/")}>
+            Home
+          </Link>
 
           <Link to="/ExploreCourses" className={isActive("/ExploreCourses")}>
             Explore Courses
@@ -81,7 +83,7 @@ export default function Navbar() {
               className="w-10 h-10 rounded-full bg-gray-200 flex items-center justify-center hover:ring-2 hover:ring-blue-400 transition"
             >
               <img
-                src="/src/assets/icon.jpg"
+                src="/assets/icon.jpg"
                 alt="profile"
                 className="w-8 h-8 rounded-full"
               />
@@ -89,7 +91,6 @@ export default function Navbar() {
 
             {openProfile && (
               <div className="absolute right-0 mt-3 bg-white shadow-xl rounded-xl w-52 py-2 border animate-fadeIn">
-
                 {/* USER INFO */}
                 <div className="px-4 py-3 border-b">
                   <p className="text-sm font-semibold text-gray-800">
@@ -139,9 +140,15 @@ export default function Navbar() {
       {/* MOBILE MENU */}
       {openMenu && (
         <div className="md:hidden bg-white shadow-lg py-6 px-6 flex flex-col gap-5 text-gray-700 font-medium animate-fadeIn">
-          <Link to="/" onClick={() => setOpenMenu(false)}>Home</Link>
-          <Link to="/ExploreCourses" onClick={() => setOpenMenu(false)}>Explore Courses</Link>
-          <Link to="/my-courses" onClick={() => setOpenMenu(false)}>My Learning</Link>
+          <Link to="/" onClick={() => setOpenMenu(false)}>
+            Home
+          </Link>
+          <Link to="/ExploreCourses" onClick={() => setOpenMenu(false)}>
+            Explore Courses
+          </Link>
+          <Link to="/my-courses" onClick={() => setOpenMenu(false)}>
+            My Learning
+          </Link>
           <hr />
           <button onClick={() => navigate("/profile")} className="text-left">
             Profile

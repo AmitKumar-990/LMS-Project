@@ -8,23 +8,24 @@ export default function CourseCardInstructor({ course, reload }) {
 
   const handleDelete = async () => {
     Swal.fire({
-      title: "Delete this course?",
-      text: "This action cannot be undone.",
+      title: "Archive this course?",
+      text: "Existing students retain access.",
       icon: "warning",
       showCancelButton: true,
-      confirmButtonText: "Delete",
+      confirmButtonText: "Archive",
       cancelButtonText: "Cancel",
     }).then(async (result) => {
       if (result.isConfirmed) {
         try {
           await deleteCourse(course._id);
-          Swal.fire("Deleted!", "Course removed successfully.", "success");
-          reload?.();
+          Swal.fire("Archived", "Hidden from catalog.", "success");
+          if (reload) reload();
+          else location.reload();
         } catch (err) {
           Swal.fire(
             "Error",
             err.response?.data?.message || "Delete failed",
-            "error"
+            "error",
           );
         }
       }
@@ -33,11 +34,10 @@ export default function CourseCardInstructor({ course, reload }) {
 
   return (
     <div className="group bg-white rounded-2xl shadow-md hover:shadow-xl transition-all duration-300 overflow-hidden border">
-
       {/* IMAGE */}
       <div className="relative h-44 overflow-hidden">
         <img
-          src={course.thumbnailUrl || "/default-course.png"}
+          src={course.thumbnailUrl || "/assets/edu.png"}
           alt={course.title}
           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
         />
@@ -65,7 +65,7 @@ export default function CourseCardInstructor({ course, reload }) {
       {/* CONTENT */}
       <div className="p-4 flex flex-col gap-2">
         <h2 className="font-semibold text-gray-800 line-clamp-2 min-h-[48px]">
-          {course.title}
+          {course.title} · {course.status || "published"}
         </h2>
 
         <p className="text-sm text-gray-500 line-clamp-2">

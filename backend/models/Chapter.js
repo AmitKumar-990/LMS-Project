@@ -1,10 +1,11 @@
 import mongoose from "mongoose";
 
-const ChapterSchema = new mongoose.Schema({
+const ChapterSchema = new mongoose.Schema(
+  {
     courseId: {
-        type: mongoose.Schema.Types.ObjectId,
-        ref: "Course",
-        required: true,
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Course",
+      required: true,
     },
 
     title: { type: String, required: true },
@@ -15,7 +16,12 @@ const ChapterSchema = new mongoose.Schema({
     videoDuration: { type: Number, default: 0 },
     pdfUrl: { type: String, default: "" },
 
+    section: String,
+    preview: Boolean,
+    transcript: String,
     order: { type: Number, default: 0 },
-}, { timestamps: true });
+  },
+  { timestamps: true },
+);
 
 export default mongoose.model("Chapter", ChapterSchema);

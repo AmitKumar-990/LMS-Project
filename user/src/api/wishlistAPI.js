@@ -1,13 +1,5 @@
-import axios from "axios";
-
-const API = axios.create({
-    baseURL: "http://localhost:5000/api/wishlist"
-});
-
-const auth = () => ({ headers: { Authorization: `Bearer ${localStorage.getItem("token")}` } });
-
+import API from "../axiosInstance";
 export const toggleWishlist = (courseId) =>
-    API.post("/toggle", { courseId }, auth());
+  API.post("/wishlist/toggle", { courseId });
 
-export const getMyWishlist = () =>
-    API.get("/my", auth());
+export const getMyWishlist = () => API.get("/wishlist/my");

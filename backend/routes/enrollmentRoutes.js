@@ -1,32 +1,58 @@
-import express from "express";
-import { authMiddleware } from "../middleware/auth.js";
-import { confirmEnrollment } from "../controll/enrollmentController.js";
+import { Router } from "express";
 import Enrollment from "../models/Enrollment.js";
-
-const router = express.Router();
-
-// Check if user enrolled in a course
-router.get("/check/:courseId", authMiddleware, async (req, res) => {
-  const studentId = req.user.id;
-  const { courseId } = req.params;
-
-  const exists = await Enrollment.findOne({ studentId, courseId });
-
-  res.json({ enrolled: !!exists });
+import { active, learning, progress } from "../services/access.js";
+import { check } from "../middleware/auth.js";
+const router = Router();
+router.get("/check/:courseId", async (req, res) =>
+  res.json({
+    enrolled: !!(await Enrollment.exists(
+      active(req.user.id, req.params.courseId),
+    )),
+  }),
+);
+router.get("/my", async (req, res) => {
+  const list = await Enrollment.find({
+    studentId: req.user.id,
+    revoked: { $ne: true },
+  }).populate("courseId");
+  res.json(
+    list
+      .filter((e) => e.courseId)
+      .map((e) => ({
+        id: e.id,
+        course: e.courseId,
+        progress: progress(e.courseId, e),
+      })),
+  );
 });
-
-router.post("/confirm", authMiddleware, confirmEnrollment);
-
-router.get("/my", authMiddleware, async(req, res) => {
-    const studentId = req.user.id;
-
-    const enrollments = await Enrollment.find({ studentId })
-        .populate("courseId");
-
-    res.json(enrollments.map(e => ({
-        id: e._id,
-        course: e.courseId
-    })));
-});
-
+router
+  .route("/progress/:id")
+  .get(async (req, res) => {
+    const { course, enrollment } = await learning(req.user.id, req.params.id);
+    res.json({
+      ...enrollment.toJSON(),
+      progress: progress(course, enrollment),
+    });
+  })
+  .put(async (req, res) => {
+    const { course, enrollment } = await learning(req.user.id, req.params.id);
+    const { chapter, position, complete } = req.body;
+    check(course.chapters.some((c) => c.id === chapter));
+    const update = { $set: { lastChapter: chapter } };
+    if (position !== undefined) {
+      check(Number.isFinite(position) && position >= 0);
+      update.$set["positions." + chapter] = position;
+    }
+    if (complete === true) update.$addToSet = { completed: chapter };
+    const e = await Enrollment.findByIdAndUpdate(enrollment.id, update, {
+      new: true,
+    });
+    const percent = progress(course, e);
+    if (percent === 100 && !e.completedAt)
+      await Enrollment.updateOne(
+        { _id: e.id, completedAt: null },
+        { completedAt: new Date() },
+      );
+    res.json({ progress: percent });
+  });
 export default router;

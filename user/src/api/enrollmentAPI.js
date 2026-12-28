@@ -1,15 +1,5 @@
-import axios from "axios";
-
-const API = axios.create({
-    baseURL: "http://localhost:5000/api/enrollments"
-});
-
-const authHeader = () => ({
-    headers: { Authorization: `Bearer ${localStorage.getItem("token")}` }
-});
-
+import API from "../axiosInstance";
 export const userIsEnrolled = (courseId) =>
-    API.get(`/check/${courseId}`, authHeader());
+  API.get(`/enrollments/check/${courseId}`);
 
-export const getMyEnrollments = () =>
-    API.get(`/my`, authHeader());
+export const getMyEnrollments = () => API.get(`/enrollments/my`);

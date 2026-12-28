@@ -11,6 +11,11 @@ const EnrollmentSchema = new mongoose.Schema({
     ref: "Course",
     required: true,
   },
+  completed: [mongoose.Schema.Types.ObjectId],
+  lastChapter: mongoose.Schema.Types.ObjectId,
+  positions: { type: Map, of: Number },
+  completedAt: Date,
+  revoked: Boolean,
   createdAt: { type: Date, default: Date.now },
 });
 

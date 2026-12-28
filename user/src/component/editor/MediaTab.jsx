@@ -1,7 +1,7 @@
 import { useState } from "react";
 import Swal from "sweetalert2";
 import ThumbnailUploader from "../ThumbnailUploader";
-import { uploadVideoFile } from "../../api/uploadAPI";
+import { uploadVideo as uploadVideoFile } from "../../api/contentAPI";
 import { updateCourse } from "../../api/courseAPI";
 
 export default function MediaTab({ course, refresh }) {
@@ -14,6 +14,7 @@ export default function MediaTab({ course, refresh }) {
     setUploading(true);
     try {
       const form = new FormData();
+      form.append("promo", "true");
       form.append("file", promoFile);
       const res = await uploadVideoFile(form);
       await updateCourse(course._id, { promoUrl: res.data.url });
@@ -21,7 +22,7 @@ export default function MediaTab({ course, refresh }) {
       await refresh();
     } catch (err) {
       console.error(err);
-      ("Upload failed");
+      Swal.fire("Upload failed");
     }
     setUploading(false);
   };

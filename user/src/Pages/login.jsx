@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { origin, session } from "../axiosInstance";
 import { loginUser } from "../api/authAPI";
 import { useNavigate } from "react-router-dom";
 import RoleSelector from "../component/roleselector";
@@ -28,11 +29,7 @@ export default function Login() {
     try {
       const { data } = await loginUser({ email, password });
 
-      localStorage.setItem("token", data.token);
-      localStorage.setItem("user", JSON.stringify(data.user));
-      localStorage.setItem("role", data.user.role);
-      localStorage.setItem("userId", data.user._id);
-
+      session(data.token, data.user);
       Swal.fire({
         icon: "success",
         title: "Login Successful!",
@@ -44,7 +41,6 @@ export default function Login() {
         if (data.user.role === "instructor") navigate("/instructor/dashboard");
         else navigate("/");
       }, 1500);
-
     } catch (err) {
       Swal.fire({
         icon: "error",
@@ -81,7 +77,7 @@ export default function Login() {
         >
           <header className="text-center mb-6">
             <img
-              src="/src/assets/logo.png"
+              src="/assets/logo.png"
               alt="Get-Skillz logo"
               className="mx-auto w-12 h-12 mb-3"
             />
@@ -89,7 +85,8 @@ export default function Login() {
               Welcome back
             </h1>
             <p className="text-sm text-gray-500 mt-1">
-              Sign in to continue to <span className="font-semibold">Get-Skillz</span>
+              Sign in to continue to{" "}
+              <span className="font-semibold">Get-Skillz</span>
             </p>
           </header>
 
@@ -98,7 +95,10 @@ export default function Login() {
               <RoleSelector setRole={setRole} />
             ) : (
               <div className="flex items-center justify-between text-sm">
-                <div className="text-gray-600">Signing in as <strong className="text-gray-800">{role}</strong></div>
+                <div className="text-gray-600">
+                  Signing in as{" "}
+                  <strong className="text-gray-800">{role}</strong>
+                </div>
                 <button
                   className="text-blue-600 underline text-xs"
                   onClick={() => setRole("")}
@@ -125,7 +125,9 @@ export default function Login() {
             </label>
 
             <label className="block">
-              <span className="text-sm font-medium text-gray-700">Password</span>
+              <span className="text-sm font-medium text-gray-700">
+                Password
+              </span>
               <input
                 type="password"
                 value={password}
@@ -144,7 +146,9 @@ export default function Login() {
                 type="submit"
                 disabled={loading}
                 className={`w-full py-3 rounded-lg text-white font-semibold transition ${
-                  loading ? "bg-blue-300 cursor-wait" : "bg-blue-600 hover:bg-blue-700"
+                  loading
+                    ? "bg-blue-300 cursor-wait"
+                    : "bg-blue-600 hover:bg-blue-700"
                 }`}
               >
                 {loading ? "Signing in..." : "Sign In"}
@@ -152,7 +156,7 @@ export default function Login() {
 
               <button
                 type="button"
-                onClick={() => (window.location.href = "http://localhost:5000/api/google")}
+                onClick={() => (window.location.href = origin + "/api/google")}
                 className="w-full py-2 flex items-center justify-center gap-3 border rounded-lg hover:bg-gray-50 transition"
                 aria-label="Continue with Google"
               >
@@ -167,8 +171,12 @@ export default function Login() {
           </form>
 
           <div className="mt-6 text-center text-sm text-gray-600">
-            <a href="/forgot-password" className="text-blue-600 underline mr-3">Forgot password?</a>
-            <a href="/register" className="text-blue-600 underline">Create account</a>
+            <a href="/forgot-password" className="text-blue-600 underline mr-3">
+              Forgot password?
+            </a>
+            <a href="/register" className="text-blue-600 underline">
+              Create account
+            </a>
           </div>
 
           <p className="mt-4 text-xs text-gray-400 text-center">

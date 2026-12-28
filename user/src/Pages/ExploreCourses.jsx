@@ -1,90 +1,57 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { getAllCourses } from "../api/courseAPI";
 import CourseCardStudent from "../component/CourseCardStudent";
 import Navbar from "../component/home/Navbar";
 
 export default function ExploreCourses() {
-  const [courses, setCourses] = useState([]);
-  const [loading, setLoading] = useState(true);
-
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("All");
   const [difficulty, setDifficulty] = useState("All");
-  const [priceRange, setPriceRange] = useState([0, 10000]);
+  const [priceRange, setPriceRange] = useState([0, 999999]);
   const [page, setPage] = useState(1);
-  const perPage = 9;
-  const [mounted, setMounted] = useState(false);
-
+  const [result, setResult] = useState({
+    courses: [],
+    total: 0,
+    categories: [],
+  });
+  const [error, setError] = useState("");
   useEffect(() => {
-    (async () => {
-      try {
-        const { data } = await getAllCourses();
-        const normalized = data.map((c) => ({
-          ...c,
-          price: typeof c.price === "number" ? c.price : Number(c.price || 0),
-          difficulty: c.difficulty || "Beginner",
-        }));
-        setCourses(normalized);
-
-        const prices = normalized.map((c) => c.price || 0);
-        const min = Math.min(...prices, 0);
-        const max = Math.max(...prices, 1500);
-        setPriceRange([min, max]);
-      } catch (err) {
-        console.error("Failed to load courses", err);
-      } finally {
-        setLoading(false);
-        setTimeout(() => setMounted(true), 50);
-      }
-    })();
-  }, []);
-
-  const categories = useMemo(() => {
-    const set = new Set(courses.map((c) => c.category || "Uncategorized"));
-    return ["All", ...Array.from(set)];
-  }, [courses]);
-
+    let active = true;
+    const timer = setTimeout(
+      () =>
+        getAllCourses({
+          page,
+          q: query,
+          category,
+          difficulty,
+          min: priceRange[0],
+          max: priceRange[1],
+        })
+          .then(({ data }) => {
+            if (active) {
+              setResult(data);
+              setError("");
+            }
+          })
+          .catch(() => {
+            if (active) setError("Could not load courses");
+          }),
+      200,
+    );
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [page, query, category, difficulty, priceRange]);
+  const { courses: paginated, total } = result;
+  const categories = ["All", ...result.categories.filter(Boolean)];
   const difficulties = ["All", "Beginner", "Intermediate", "Advanced"];
-
-  const filtered = useMemo(() => {
-    const [minPrice, maxPrice] = priceRange;
-    return courses.filter((c) => {
-      if (category !== "All" && (c.category || "Uncategorized") !== category)
-        return false;
-      if (difficulty !== "All" && (c.difficulty || "Beginner") !== difficulty)
-        return false;
-      if (c.price < minPrice || c.price > maxPrice) return false;
-      if (query) {
-        const q = query.toLowerCase();
-        if (
-          !`${c.title} ${c.description || ""} ${c.instructor?.name || ""}`
-            .toLowerCase()
-            .includes(q)
-        )
-          return false;
-      }
-      return true;
-    });
-  }, [courses, category, difficulty, priceRange, query]);
-
-  const totalPages = Math.max(1, Math.ceil(filtered.length / perPage));
-
-  useEffect(() => {
-    if (page > totalPages) {
-      setPage(1);
-    }
-  }, [page, totalPages]);
-
-  const paginated = filtered.slice(
-    (page - 1) * perPage,
-    (page - 1) * perPage + perPage
-  );
-
-  if (loading) return <div className="p-10">Loading courses...</div>;
-
+  const totalPages = Math.max(1, Math.ceil(total / 12));
+  const mounted = true;
   return (
     <>
       <Navbar />
+      <p role="alert">{error}</p>
 
       <div className="min-h-screen bg-blue-50/40 p-6 md:p-10 mt-20">
         <div className="max-w-[1400px] mx-auto">
@@ -148,9 +115,10 @@ export default function ExploreCourses() {
               <input
                 type="number"
                 value={priceRange[0]}
-                onChange={(e) =>
+                onChange={(e) => (
+                  setPage(1),
                   setPriceRange([Number(e.target.value || 0), priceRange[1]])
-                }
+                )}
                 className="w-24 px-3 py-2 border rounded-xl shadow-sm"
                 min={0}
               />
@@ -158,9 +126,10 @@ export default function ExploreCourses() {
               <input
                 type="number"
                 value={priceRange[1]}
-                onChange={(e) =>
+                onChange={(e) => (
+                  setPage(1),
                   setPriceRange([priceRange[0], Number(e.target.value || 0)])
-                }
+                )}
                 className="w-24 px-3 py-2 border rounded-xl shadow-sm"
                 min={0}
               />
@@ -169,11 +138,9 @@ export default function ExploreCourses() {
 
           {/* 💬 RESULTS TEXT */}
           <div className="mt-8 flex items-center justify-between px-2">
-            <p className="text-gray-700 font-medium">
-              {filtered.length} courses found
-            </p>
+            <p className="text-gray-700 font-medium">{total} courses found</p>
             <p className="text-sm text-gray-500">
-              Showing {paginated.length} of {filtered.length}
+              Showing {paginated.length} of {total}
             </p>
           </div>
 

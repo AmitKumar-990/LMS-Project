@@ -1,21 +1,10 @@
-import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { userIsEnrolled } from "../api/enrollmentAPI";
+
 import { PlayCircle, ShoppingCart, Eye } from "lucide-react";
 
 export default function CourseCardStudent({ course }) {
   const navigate = useNavigate();
-  const [enrolled, setEnrolled] = useState(false);
-
-  useEffect(() => {
-    (async () => {
-      try {
-        const res = await userIsEnrolled(course._id);
-        setEnrolled(res.data?.enrolled || false);
-      } catch {}
-    })();
-  }, [course]);
-
+  const enrolled = course.enrolled;
   return (
     <div
       onClick={() => navigate(`/course/${course._id}`)}
@@ -29,7 +18,7 @@ export default function CourseCardStudent({ course }) {
       {/* Thumbnail */}
       <div className="relative h-44 overflow-hidden">
         <img
-          src={course.thumbnailUrl || "/default-course.png"}
+          src={course.thumbnailUrl || "/assets/edu.png"}
           alt={course.title}
           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
         />
@@ -63,7 +52,7 @@ export default function CourseCardStudent({ course }) {
               className="px-5 py-2 bg-blue-600 text-white rounded-lg flex items-center gap-2 hover:bg-blue-700"
             >
               <ShoppingCart size={18} />
-              Buy Now
+              {course.price ? "Buy now" : "Enroll free"}
             </button>
           )}
 

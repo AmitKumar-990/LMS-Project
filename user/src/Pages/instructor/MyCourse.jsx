@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import axios from "axios";
+import api from "../../axiosInstance";
+import { getMyCourses } from "../../api/courseAPI";
 import { PlusCircle, BookOpen, Users } from "lucide-react";
 
 import InstructorSidebar from "../../component/InstructorSidebar";
@@ -9,17 +10,13 @@ import { useNavigate } from "react-router-dom";
 
 export default function MyCourses() {
   const navigate = useNavigate();
+  const [stats, setStats] = useState({});
   const [courses, setCourses] = useState([]);
 
   useEffect(() => {
     const fetchCourses = async () => {
       try {
-        const instructorId = localStorage.getItem("userId");
-
-        const res = await axios.get(
-          `http://localhost:5000/api/course/instructor/${instructorId}`
-        );
-
+        const res = await getMyCourses();
         setCourses(res.data.courses || []);
       } catch (err) {
         console.error("Failed to load courses", err);
@@ -27,28 +24,34 @@ export default function MyCourses() {
     };
 
     fetchCourses();
+    api
+      .get("/analytics/instructor")
+      .then(({ data }) => setStats(data))
+      .catch(() => setStats(false));
   }, []);
 
   return (
     <div className="flex bg-gray-100 min-h-screen">
       <InstructorSidebar />
 
-      <div className="ml-64 w-full">
+      <div className="md:ml-64 w-full">
         <InstructorTopbar />
+        <nav className="md:hidden p-4 flex flex-wrap gap-4">
+          <a href="/instructor/dashboard">Dashboard</a>
+          <a href="/instructor/my-courses">Courses</a>
+          <a href="/instructor/add-course">New course</a>
+          <a href="/profile">Account</a>
+        </nav>
 
         <div className="p-8">
           {/* Page Header */}
           <div className="flex items-center justify-between mb-8">
             <div>
-              <h1 className="text-3xl font-bold text-gray-800">
-                My Courses
-              </h1>
+              <h1 className="text-3xl font-bold text-gray-800">My Courses</h1>
               <p className="text-gray-500 mt-1">
                 Manage, edit, and track your published courses
               </p>
             </div>
-
-            
           </div>
 
           {/* Stats Row */}
@@ -65,7 +68,11 @@ export default function MyCourses() {
               <Users className="text-emerald-600" size={36} />
               <div>
                 <p className="text-gray-500 text-sm">Total Enrollments</p>
-                <h2 className="text-2xl font-bold">—</h2>
+                <h2 className="text-2xl font-bold">
+                  {stats === false
+                    ? "Unavailable"
+                    : (stats.totalEnrollments ?? "…")}
+                </h2>
               </div>
             </div>
 
@@ -73,7 +80,11 @@ export default function MyCourses() {
               <span className="text-purple-600 text-4xl font-bold">₹</span>
               <div>
                 <p className="text-gray-500 text-sm">Total Earnings</p>
-                <h2 className="text-2xl font-bold">—</h2>
+                <h2 className="text-2xl font-bold">
+                  {stats === false
+                    ? "Unavailable"
+                    : (stats.totalEarnings ?? "…")}
+                </h2>
               </div>
             </div>
           </div>
@@ -82,7 +93,7 @@ export default function MyCourses() {
           {courses.length === 0 ? (
             <div className="bg-white p-12 rounded-xl shadow text-center">
               <img
-                src="/src/assets/empty-course.svg"
+                src="/assets/edu.png"
                 alt="No courses"
                 className="w-40 mx-auto mb-6"
               />
@@ -93,7 +104,7 @@ export default function MyCourses() {
                 Start building your first course and share your knowledge.
               </p>
               <button
-                onClick={() => navigate("/instructor/create-course")}
+                onClick={() => navigate("/instructor/add-course")}
                 className="mt-6 px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition"
               >
                 Create Your First Course
@@ -102,10 +113,7 @@ export default function MyCourses() {
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
               {courses.map((course) => (
-                <CourseCardInstructor
-                  key={course._id}
-                  course={course}
-                />
+                <CourseCardInstructor key={course._id} course={course} />
               ))}
             </div>
           )}

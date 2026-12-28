@@ -8,17 +8,7 @@ import {
   CartesianGrid,
 } from "recharts";
 
-const data = [
-  { day: "Mon", earning: 1200 },
-  { day: "Tue", earning: 1500 },
-  { day: "Wed", earning: 900 },
-  { day: "Thu", earning: 2000 },
-  { day: "Fri", earning: 1700 },
-  { day: "Sat", earning: 2500 },
-  { day: "Sun", earning: 2100 },
-];
-
-export default function EarningsLast7DaysChart() {
+export default function EarningsLast7DaysChart({ data }) {
   return (
     <ResponsiveContainer width="100%" height={300}>
       <AreaChart data={data}>

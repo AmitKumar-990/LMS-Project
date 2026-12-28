@@ -1,25 +1,12 @@
-import axios from "axios";
+import API from "../axiosInstance";
+export const createCourse = (data) => API.post("/course/create", data);
 
-const API = axios.create({
-    baseURL: "http://localhost:5000/api/course",
-});
+export const getMyCourses = () => API.get("/course/my-courses");
 
-API.interceptors.request.use((config) => {
-    const token = localStorage.getItem("token");
-    if (token) {
-        config.headers.Authorization = `Bearer ${token}`;
-    }
-    return config;
-});
+export const getCourseById = (id) => API.get(`/course/${id}`);
 
-export const createCourse = (data) => API.post("/create", data);
+export const getAllCourses = (params) => API.get("/course/all", { params });
 
-export const getMyCourses = () => API.get("/my-courses");
+export const updateCourse = (id, data) => API.put(`/course/update/${id}`, data);
 
-export const getCourseById = (id) => API.get(`/${id}`);
-
-export const getAllCourses = () => API.get("/all");
-
-export const updateCourse = (id, data) => API.put(`/update/${id}`, data);
-
-export const deleteCourse = (id) => API.delete(`/delete/${id}`);
+export const deleteCourse = (id) => API.delete(`/course/delete/${id}`);

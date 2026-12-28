@@ -14,7 +14,9 @@ export default function CourseSlider() {
   useEffect(() => {
     (async () => {
       try {
-        const { data } = await getAllCourses();
+        const {
+          data: { courses: data },
+        } = await getAllCourses();
         setCourses(data);
       } catch (err) {
         console.error("Failed to load courses", err);
@@ -27,7 +29,6 @@ export default function CourseSlider() {
   return (
     <section className="py-16 bg-white">
       <div className="max-w-7xl mx-auto px-6">
-
         {/* Heading */}
         <div className="flex items-center justify-between mb-8">
           <h2 className="text-2xl md:text-3xl font-bold text-gray-900">

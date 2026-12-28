@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 // import { useMemo } from "react";
 import Swal from "sweetalert2";
 import {
@@ -9,7 +9,6 @@ import {
 import { updateCourse } from "../../api/courseAPI";
 import { uploadVideo, uploadPDF } from "/src/api/contentAPI.js";
 
-
 export default function ChaptersTab({ course, refresh }) {
   const [chapters, setChapters] = useState(course.chapters || []);
   const [newTitle, setNewTitle] = useState("");
@@ -18,12 +17,6 @@ export default function ChaptersTab({ course, refresh }) {
   const [editingTitle, setEditingTitle] = useState("");
   const [editingDesc, setEditingDesc] = useState("");
   const [uploadState, setUploadState] = useState({});
-
-  useEffect(() => {
-    if (course?.chapters) {
-      setChapters([...course.chapters]);
-    }
-  }, [course?.chapters]);
 
   const setUploading = (chapterId, data) => {
     setUploadState((prev) => ({
@@ -47,10 +40,6 @@ export default function ChaptersTab({ course, refresh }) {
       setChapters(updated);
       setNewTitle("");
       setNewDesc("");
-
-      await updateCourse(course._id, {
-        chapters: updated.map((c) => c._id),
-      });
 
       await refresh();
       Swal.fire({ icon: "success", title: "Chapter added" });
@@ -76,7 +65,7 @@ export default function ChaptersTab({ course, refresh }) {
       const updated = chapters.map((c) =>
         c._id === editingId
           ? { ...c, title: editingTitle, description: editingDesc }
-          : c
+          : c,
       );
 
       setChapters(updated);
@@ -104,10 +93,6 @@ export default function ChaptersTab({ course, refresh }) {
       await deleteChapter(id);
       const updated = chapters.filter((c) => c._id !== id);
       setChapters(updated);
-
-      await updateCourse(course._id, {
-        chapters: updated.map((c) => c._id),
-      });
 
       await refresh();
       Swal.fire("Deleted", "Chapter removed", "success");
@@ -192,7 +177,6 @@ export default function ChaptersTab({ course, refresh }) {
 
   return (
     <div className="space-y-10">
-
       {/* ADD CHAPTER */}
       <div className="bg-white p-6 rounded-xl shadow">
         <h3 className="text-xl font-semibold mb-4">Add New Chapter</h3>
@@ -229,7 +213,6 @@ export default function ChaptersTab({ course, refresh }) {
 
           return (
             <div key={ch._id} className="bg-white rounded-xl shadow p-6">
-
               {/* HEADER */}
               <div className="flex justify-between items-start gap-4">
                 <div>
@@ -253,6 +236,43 @@ export default function ChaptersTab({ course, refresh }) {
                     <>
                       <h3 className="text-lg font-semibold mt-1">{ch.title}</h3>
                       <p className="text-gray-600 text-sm">{ch.description}</p>
+                      <form
+                        className="tools"
+                        onSubmit={async (e) => {
+                          e.preventDefault();
+                          const f = new FormData(e.currentTarget);
+                          try {
+                            await updateChapter(ch._id, {
+                              section: f.get("section"),
+                              transcript: f.get("transcript"),
+                              preview: f.has("preview"),
+                            });
+                            await refresh();
+                          } catch {
+                            Swal.fire("Update failed");
+                          }
+                        }}
+                      >
+                        <input
+                          name="section"
+                          placeholder="Section name"
+                          defaultValue={ch.section}
+                        />
+                        <textarea
+                          name="transcript"
+                          placeholder="Lesson transcript for assessments"
+                          defaultValue={ch.transcript}
+                        />
+                        <label>
+                          <input
+                            type="checkbox"
+                            name="preview"
+                            defaultChecked={ch.preview}
+                          />{" "}
+                          Free preview
+                        </label>
+                        <button>Save lesson settings</button>
+                      </form>
                     </>
                   )}
                 </div>
@@ -261,19 +281,31 @@ export default function ChaptersTab({ course, refresh }) {
                 <div className="flex gap-2">
                   {editingId === ch._id ? (
                     <>
-                      <button onClick={saveEdit} className="px-4 py-1 bg-green-600 text-white rounded">
+                      <button
+                        onClick={saveEdit}
+                        className="px-4 py-1 bg-green-600 text-white rounded"
+                      >
                         Save
                       </button>
-                      <button onClick={() => setEditingId(null)} className="px-4 py-1 bg-gray-300 rounded">
+                      <button
+                        onClick={() => setEditingId(null)}
+                        className="px-4 py-1 bg-gray-300 rounded"
+                      >
                         Cancel
                       </button>
                     </>
                   ) : (
                     <>
-                      <button onClick={() => startEdit(ch)} className="px-4 py-1 bg-yellow-400 rounded">
+                      <button
+                        onClick={() => startEdit(ch)}
+                        className="px-4 py-1 bg-yellow-400 rounded"
+                      >
                         Edit
                       </button>
-                      <button onClick={() => handleDelete(ch._id)} className="px-4 py-1 bg-red-600 text-white rounded">
+                      <button
+                        onClick={() => handleDelete(ch._id)}
+                        className="px-4 py-1 bg-red-600 text-white rounded"
+                      >
                         Delete
                       </button>
                     </>
@@ -283,7 +315,6 @@ export default function ChaptersTab({ course, refresh }) {
 
               {/* CONTENT UPLOAD */}
               <div className="mt-6 grid md:grid-cols-2 gap-6">
-
                 {/* VIDEO */}
                 <div>
                   <p className="font-medium text-gray-700 mb-2">Video</p>
@@ -293,7 +324,9 @@ export default function ChaptersTab({ course, refresh }) {
                       type="file"
                       accept="video/*"
                       hidden
-                      onChange={(e) => handleVideoUpload(ch._id, e.target.files[0])}
+                      onChange={(e) =>
+                        handleVideoUpload(ch._id, e.target.files[0])
+                      }
                     />
                   </label>
 
@@ -305,7 +338,9 @@ export default function ChaptersTab({ course, refresh }) {
                           style={{ width: `${st.progress}%` }}
                         />
                       </div>
-                      <p className="text-xs text-gray-500 mt-1">{st.progress}%</p>
+                      <p className="text-xs text-gray-500 mt-1">
+                        {st.progress}%
+                      </p>
                     </div>
                   )}
                 </div>
@@ -319,7 +354,9 @@ export default function ChaptersTab({ course, refresh }) {
                       type="file"
                       accept="application/pdf"
                       hidden
-                      onChange={(e) => handlePDFUpload(ch._id, e.target.files[0])}
+                      onChange={(e) =>
+                        handlePDFUpload(ch._id, e.target.files[0])
+                      }
                     />
                   </label>
 
@@ -337,10 +374,16 @@ export default function ChaptersTab({ course, refresh }) {
 
               {/* ORDER */}
               <div className="mt-6 flex gap-2">
-                <button onClick={() => moveChapter(index, "up")} className="px-3 py-1 border rounded">
+                <button
+                  onClick={() => moveChapter(index, "up")}
+                  className="px-3 py-1 border rounded"
+                >
                   ↑ Move Up
                 </button>
-                <button onClick={() => moveChapter(index, "down")} className="px-3 py-1 border rounded">
+                <button
+                  onClick={() => moveChapter(index, "down")}
+                  className="px-3 py-1 border rounded"
+                >
                   ↓ Move Down
                 </button>
               </div>
@@ -351,4 +394,3 @@ export default function ChaptersTab({ course, refresh }) {
     </div>
   );
 }
-

@@ -1,16 +1,12 @@
-import express from "express";
-import { createCourse, updateCourse, deleteCourse, getCoursesByInstructor, getCourseById } from "../controll/courseController.js";
-import { getAllCourses } from "../controll/courseController.js";
-import { authMiddleware } from "../middleware/auth.js";
-
-const router = express.Router();
-
-router.get("/instructor/:instructorId", getCoursesByInstructor);
-
-router.post("/create", authMiddleware, createCourse);
-router.get("/all", getAllCourses);
-router.get('/:id', getCourseById);
-router.put("/update/:id", authMiddleware, updateCourse);
-router.delete("/delete/:id", authMiddleware, deleteCourse);
-
+import { Router } from "express";
+import { optional, authMiddleware, role } from "../middleware/auth.js";
+import * as c from "../controllers/courseController.js";
+const router = Router();
+const teacher = [authMiddleware, role("instructor")];
+router.get("/all", optional, c.getAllCourses);
+router.get("/my-courses", teacher, c.getMyCourses);
+router.get("/:id", optional, c.getCourseById);
+router.post("/create", teacher, c.createCourse);
+router.put("/update/:id", teacher, c.updateCourse);
+router.delete("/delete/:id", teacher, c.deleteCourse);
 export default router;

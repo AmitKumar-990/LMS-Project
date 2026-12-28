@@ -4,17 +4,16 @@ export default function HeroSection() {
   return (
     <section className="min-h-screen pt-32 pb-24 px-6 md:px-12 bg-white flex items-center">
       <div className="max-w-7xl mx-auto w-full grid md:grid-cols-2 gap-16 items-center">
-
         {/* LEFT CONTENT */}
         <div className="space-y-8">
           <h1 className="text-4xl md:text-5xl lg:text-6xl font-extrabold text-gray-900 leading-tight">
-            Unlock Your Potential with  
+            Unlock Your Potential with
             <span className="text-blue-600"> Get-Skillz</span>
           </h1>
 
           <p className="text-gray-600 text-lg md:text-xl max-w-xl">
-            Learn industry-ready skills from expert instructors.  
-            Build real-world projects and grow your career — anytime, anywhere.
+            Learn industry-ready skills from expert instructors. Build
+            real-world projects and grow your career — anytime, anywhere.
           </p>
 
           {/* SEARCH BAR */}
@@ -74,12 +73,11 @@ export default function HeroSection() {
         {/* RIGHT IMAGE */}
         <div className="flex justify-center">
           <img
-            src="/src/assets/16.png"
+            src="/assets/16.png"
             alt="Online Learning"
             className="w-[90%] drop-shadow-2xl"
           />
         </div>
-
       </div>
     </section>
   );
