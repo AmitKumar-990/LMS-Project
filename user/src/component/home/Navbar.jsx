@@ -63,7 +63,7 @@ export default function Navbar() {
         </div>
 
         {/* DESKTOP MENU */}
-        <div className="hidden md:flex items-center gap-6 text-gray-700 font-medium">
+        <div className="hidden lg:flex items-center gap-6 text-gray-700 font-medium">
           <Link to="/" className={isActive("/")}>
             Home
           </Link>
@@ -76,6 +76,11 @@ export default function Navbar() {
             My Learning
           </Link>
 
+          {user?.role === "admin" && (
+            <Link to="/admin" className={isActive("/admin")}>
+              Admin
+            </Link>
+          )}
           <Link to="/my-wishlist" className={isActive("/my-wishlist")}>
             Wishlist
           </Link>
@@ -134,14 +139,19 @@ export default function Navbar() {
         </div>
 
         {/* MOBILE MENU BUTTON */}
-        <button className="md:hidden" onClick={() => setOpenMenu(!openMenu)}>
+        <button
+          aria-label="Toggle navigation"
+          aria-expanded={openMenu}
+          className="lg:hidden"
+          onClick={() => setOpenMenu(!openMenu)}
+        >
           {openMenu ? <X size={28} /> : <Menu size={28} />}
         </button>
       </div>
 
       {/* MOBILE MENU */}
       {openMenu && (
-        <div className="md:hidden bg-white shadow-lg py-6 px-6 flex flex-col gap-5 text-gray-700 font-medium animate-fadeIn">
+        <div className="lg:hidden max-h-[75dvh] overflow-y-auto bg-white shadow-lg py-6 px-6 flex flex-col gap-5 text-gray-700 font-medium animate-fadeIn">
           <Link to="/" onClick={() => setOpenMenu(false)}>
             Home
           </Link>
@@ -151,6 +161,7 @@ export default function Navbar() {
           <Link to="/my-courses" onClick={() => setOpenMenu(false)}>
             My Learning
           </Link>
+          {user?.role === "admin" && <Link to="/admin">Administration</Link>}
           <Link to="/my-wishlist">Wishlist</Link>
           <hr />
           <button onClick={() => navigate("/profile")} className="text-left">

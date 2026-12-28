@@ -4,7 +4,7 @@ import { Instagram, Linkedin, Github, Youtube } from "lucide-react";
 export default function Footer() {
   return (
     <footer className="bg-gray-900 text-gray-300 mt-16 pt-12 px-10 pb-6">
-      <div className="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-4 gap-10">
+      <div className="max-w-7xl mx-auto grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-10">
         <div>
           <div className="flex items-center gap-2 mb-4">
             <img src="/assets/logo.png" className="w-10" alt="logo" />

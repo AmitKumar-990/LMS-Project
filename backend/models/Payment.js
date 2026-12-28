@@ -25,6 +25,7 @@ const PaymentSchema = new Schema(
       ref: "Course",
       required: true,
     },
+    amountUnit: { type: String, enum: ["rupees", "paise"] },
     amount: {
       type: Number,
       required: true,

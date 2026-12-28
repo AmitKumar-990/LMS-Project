@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 export default function HeroSection() {
   return (
     <section className="min-h-screen pt-32 pb-24 px-6 md:px-12 bg-white flex items-center">
-      <div className="max-w-7xl mx-auto w-full grid md:grid-cols-2 gap-16 items-center">
+      <div className="max-w-7xl mx-auto w-full grid md:grid-cols-2 gap-8 lg:gap-16 items-center">
         {/* LEFT CONTENT */}
         <div className="space-y-8">
           <h1 className="text-4xl md:text-5xl lg:text-6xl font-extrabold text-gray-900 leading-tight">
@@ -54,7 +54,7 @@ export default function HeroSection() {
           </div>
 
           {/* STATS */}
-          <div className="flex gap-10 pt-6">
+          <div className="flex flex-wrap gap-5 lg:gap-10 pt-6">
             <div>
               <h3 className="text-2xl font-bold text-gray-900">10K+</h3>
               <p className="text-gray-500 text-sm">Learners</p>

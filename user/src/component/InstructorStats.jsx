@@ -20,7 +20,7 @@ export default function InstructorStats({ stats }) {
         ],
         [
           IndianRupee,
-          "Net sales before fees",
+          stats.estimated ? "Estimated net sales" : "Net sales before fees",
           new Intl.NumberFormat("en-IN", {
             style: "currency",
             currency: "INR",

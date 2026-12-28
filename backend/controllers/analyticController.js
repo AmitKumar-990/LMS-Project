@@ -1,3 +1,4 @@
+import { paymentStages } from "../services/paymentAmounts.js";
 import Course from "../models/Course.js";
 import Enrollment from "../models/Enrollment.js";
 import Payment from "../models/Payment.js";
@@ -10,7 +11,7 @@ export async function getInstructorStats(req, res) {
   const date = {
     $dateToString: { format: "%Y-%m-%d", date: "$createdAt", timezone: "UTC" },
   };
-  const net = { $subtract: ["$amount", { $ifNull: ["$refunded", 0] }] };
+
   const [totalEnrollments, students, counts, earnings] = await Promise.all([
     Enrollment.countDocuments(filter),
     Enrollment.distinct("studentId", filter),
@@ -20,12 +21,21 @@ export async function getInstructorStats(req, res) {
     ]),
     Payment.aggregate([
       { $match: { instructorId: req.user._id, status: "succeeded" } },
+      ...paymentStages,
       {
         $facet: {
-          all: [{ $group: { _id: null, total: { $sum: net } } }],
+          all: [
+            {
+              $group: {
+                _id: null,
+                estimated: { $max: "$estimated" },
+                total: { $sum: "$netPaise" },
+              },
+            },
+          ],
           daily: [
             { $match: { createdAt: { $gte: new Date(days[0]) } } },
-            { $group: { _id: date, total: { $sum: net } } },
+            { $group: { _id: date, total: { $sum: "$netPaise" } } },
           ],
         },
       },
@@ -35,11 +45,12 @@ export async function getInstructorStats(req, res) {
     totalEnrollments,
     totalCourses: ids.length,
     totalStudents: students.length,
-    totalEarnings: earnings[0].all[0]?.total || 0,
+    estimated: !!earnings[0].all[0]?.estimated,
+    totalEarnings: (earnings[0].all[0]?.total || 0) / 100,
     days: days.map((day) => ({
       day: day.slice(5),
       enrollments: counts.find((c) => c._id === day)?.count || 0,
-      earning: earnings[0].daily.find((c) => c._id === day)?.total || 0,
+      earning: (earnings[0].daily.find((c) => c._id === day)?.total || 0) / 100,
     })),
   });
 }

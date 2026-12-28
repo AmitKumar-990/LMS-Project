@@ -114,7 +114,7 @@ export default function CourseDetails() {
                     </span>
                   </p>
 
-                  <div className="flex items-center gap-4 mt-3">
+                  <div className="flex flex-wrap items-center gap-4 mt-3">
                     <div className="flex items-center gap-2">
                       <ReviewStars rating={Number(avgRating)} />
                       <span className="text-sm text-gray-600">
@@ -164,7 +164,7 @@ export default function CourseDetails() {
                       return (
                         <div
                           key={ch._id || idx}
-                          className="flex items-center justify-between bg-gray-50 p-3 rounded"
+                          className="flex items-center flex-wrap gap-2 justify-between bg-gray-50 p-3 rounded"
                         >
                           <div>
                             <div className="font-medium">
@@ -217,7 +217,7 @@ export default function CourseDetails() {
                   ₹{course.price || 0}
                 </div>
 
-                <div className="mt-4 flex gap-2">
+                <div className="mt-4 flex flex-wrap gap-2">
                   {!course.chapters.length ? (
                     <p>No lessons available yet.</p>
                   ) : enrolled ? (
@@ -237,7 +237,7 @@ export default function CourseDetails() {
                   )}
                 </div>
 
-                <div className="flex gap-2 mt-3">
+                <div className="flex flex-wrap gap-2 mt-3">
                   <button
                     onClick={handleWishlist}
                     className={`flex-1 px-3 py-2 border rounded ${

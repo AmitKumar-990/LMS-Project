@@ -124,6 +124,8 @@ Copy the listener's signing secret into `STRIPE_WEBHOOK_SECRET`, set the corresp
 
 The API verifies the webhook signature and payment details, records the payment and grants access. The return page checks that specific checkout session. A full refund revokes access unless another successful payment exists for that enrollment. Partial refunds reduce reported revenue.
 
+**Reconciling older payments** — Stripe sends INR amounts in paise (49,900 paise = ₹499). New Checkout records store rupees with `amountUnit` set to `rupees`. For untagged records, reports check the saved Stripe amount first, then assume rupees for Checkout sessions. Other records are shown as estimated paise. Verify these against the Stripe payment intent before refunding or relying on totals. After verification, set `amountUnit` to `paise` or `rupees` to describe the stored amount. The `refunded` field uses rupees.
+
 ### Administrator access
 
 Public registration offers student and instructor roles. To create the first administrator, register an account, verify its identity, then use a trusted MongoDB administration tool to set that user's `role` to `admin`. Sign in again and open `/admin`. If instructor approval is enabled, approve the instructor before publishing.

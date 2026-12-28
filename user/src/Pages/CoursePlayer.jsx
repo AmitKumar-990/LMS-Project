@@ -95,7 +95,7 @@ export default function CoursePlayer() {
       <Navbar />
 
       <div className="pt-24 min-h-screen bg-gray-100 flex flex-col md:flex-row">
-        <div className="flex-1 px-6 pb-10">
+        <div className="flex-1 px-3 sm:px-6 pb-10">
           <div
             className="relative w-full overflow-hidden rounded-xl shadow-lg"
             style={{ paddingTop: "50.25%" }}
@@ -124,7 +124,7 @@ export default function CoursePlayer() {
                 }}
                 src={currentChapter.videoUrl}
                 controls
-                className="absolute top-0 left-0 w-full h-full object-cover rounded-xl"
+                className="absolute top-0 left-0 w-full h-full object-contain rounded-xl"
                 onEnded={handleMarkCompleted}
               />
             ) : (
@@ -134,7 +134,7 @@ export default function CoursePlayer() {
             )}
           </div>
 
-          <div className="mt-4 flex gap-3 items-center">
+          <div className="mt-4 flex flex-wrap gap-2 items-center">
             <span className="font-medium text-gray-700">Speed:</span>
 
             {[1, 1.25, 1.5, 2].map((speed) => (
@@ -205,7 +205,7 @@ export default function CoursePlayer() {
           </p>
 
           {currentChapter.pdfUrl && (
-            <div className="mt-5 bg-white p-4 rounded-lg shadow flex items-center justify-between border">
+            <div className="mt-5 bg-white p-4 rounded-lg shadow flex flex-wrap gap-3 items-center justify-between border">
               <div>
                 <h3 className="font-semibold text-gray-800">PDF Resource</h3>
                 <p className="text-sm text-gray-500">Download study material</p>
@@ -222,7 +222,7 @@ export default function CoursePlayer() {
             </div>
           )}
 
-          <div className="flex justify-between mt-8">
+          <div className="flex flex-wrap gap-2 justify-between mt-8">
             {chapterIndex > 0 ? (
               <button
                 onClick={() =>
@@ -249,7 +249,7 @@ export default function CoursePlayer() {
           </div>
         </div>
 
-        <div className="w-full md:w-80 bg-white border-l shadow-inner p-5 overflow-y-auto sticky top-20 h-[calc(100vh-80px)]">
+        <div className="w-full md:w-80 bg-white border-l shadow-inner p-5 md:overflow-y-auto md:sticky md:top-20 md:h-[calc(100dvh-80px)]">
           <h2 className="text-xl font-semibold mb-4">Course Content</h2>
 
           <div className="space-y-2">

@@ -1,3 +1,6 @@
+import Admin from "./Admin";
+import { inr } from "../money";
+import Navbar from "../component/home/Navbar";
 import Profile from "./Profile";
 import { useState, useEffect } from "react";
 import { useLocation, useParams } from "react-router-dom";
@@ -72,10 +75,6 @@ function Panel({ path }) {
       window.scrollTo(0, 0);
     }
   }
-  function action(action, id, text) {
-    if (confirm("Confirm " + action + "?"))
-      send("/workspace/admin", { action, id, text });
-  }
   function form(kind, parent) {
     return (
       <form
@@ -94,7 +93,7 @@ function Panel({ path }) {
               rating: Number(values.rating),
               review: values.text,
             });
-          if (admin) return action(kind, null, values.text);
+
           if (values.due) values.due = new Date(values.due).toISOString();
           send(url, { kind, parent, ...values });
         }}
@@ -155,198 +154,106 @@ function Panel({ path }) {
           {user.name} · {user.email}
         </p>
         <p>
-          {selected.courseId?.title} · ₹{selected.amount} · {selected.status}
+          {selected.courseId?.title || "Course unavailable"} ·{" "}
+          {inr(selected.amount)} · {selected.status}
         </p>
-        <p>Refunded ₹{selected.refunded || 0}</p>
+        <p>
+          Refunded {inr(selected.refunded || 0)}
+          {selected.estimated && " · Estimated from legacy record"}
+        </p>
         {date(selected.createdAt)} · {selected._id}
         <br />
       </Print>
     );
-  if (!admin && !id)
+  if (admin) return <Admin {...data} error={error} send={send} />;
+  if (!id)
     return (
       <Profile {...data} send={send} setSelected={setSelected} error={error} />
     );
   return (
-    <main className="tools max-w-4xl mx-auto p-6">
-      <nav>
-        <a href="/">Home</a>
-        <a href="/profile">Account</a>
-        <a href="/my-courses">Learning</a>
-        <a href="/my-wishlist">Wishlist</a>
-        {user.role === "admin" && <a href="/admin">Admin</a>}
-        {user.role === "instructor" && (
-          <a href="/instructor/dashboard">Dashboard</a>
-        )}
-      </nav>
-      <p role="alert" className="text-red-700">
-        {error}
-      </p>
-      {!admin &&
-        extra
-          .filter((x) => x.kind === "setting")
-          .map((x) => <p key={x._id}>{x.text}</p>)}
-      <h1>{course?.title || user.name}</h1>
-      {reviews ? (
-        <>
-          <h2>Course reviews</h2>
-          {form("review")}
-          {info.map((r) => (
-            <article key={r._id}>
-              {r.studentId?.name} · {r.rating}/5 · {r.review}
-            </article>
-          ))}
-        </>
-      ) : id ? (
-        <>
-          <h2>Course community</h2>
-          {(owner
-            ? ["announcement", "assignment", "question"]
-            : ["reminder", "report"]
-          ).map((k) => (
-            <div key={k}>{form(k)}</div>
-          ))}
-          {form("discussion")}
-          {owner && (
-            <>
-              <h2>Student progress</h2>
-              {info.students.map((s, i) => (
-                <p key={i}>
-                  {s.name} · {s.progress}%
-                </p>
-              ))}
-            </>
-          )}
-          {info.entries.map((x) => {
-            const index = course.chapters.findIndex((c) => c._id === x.chapter);
-            return (
-              <article key={x._id}>
-                <b>
-                  {x.kind} · {x.author?.name}
-                </b>{" "}
-                · {date(x.createdAt)}
-                {x.parent && (
-                  <p>
-                    Reply to{" "}
-                    {info.entries.find((e) => e._id === x.parent)?.text}
-                  </p>
-                )}
-                <p>{x.text}</p>
-                {index >= 0 && (
-                  <a
-                    href={
-                      "/course/" +
-                      id +
-                      "/content?chapter=" +
-                      index +
-                      "&at=" +
-                      x.position
-                    }
-                  >
-                    Resume at {x.position}s
-                  </a>
-                )}
-                {x.kind === "assignment" && !owner && form("submission", x._id)}
-                {x.kind === "submission" && owner && form("feedback", x._id)}
-              </article>
-            );
-          })}
-        </>
-      ) : (
-        <>
+    <>
+      <Navbar />
+      <main className="tools community max-w-4xl mx-auto px-4 pt-24 pb-10">
+        {" "}
+        <p role="alert" className="text-red-700">
+          {error}
+        </p>
+        {!admin &&
+          extra
+            .filter((x) => x.kind === "setting")
+            .map((x) => <p key={x._id}>{x.text}</p>)}
+        <h1>{course?.title || user.name}</h1>
+        {reviews ? (
           <>
-            <h2>Manage accounts</h2>
-            {extra.users.map((u) => (
-              <article key={u._id}>
-                {u.email} · {u.role}{" "}
-                {u._id !== user._id && (
-                  <button
-                    onClick={() =>
-                      action(u.disabled ? "enable" : "disable", u._id)
-                    }
-                  >
-                    {u.disabled ? "Enable" : "Disable"}
-                  </button>
-                )}
-                {u.role === "instructor" && !u.approved && (
-                  <button onClick={() => action("approve", u._id)}>
-                    Approve
-                  </button>
-                )}
-              </article>
-            ))}
-            <h2>Courses</h2>
-            {extra.courses.map((c) => (
-              <article key={c._id}>
-                {c.title} · {c.status}
-                <button
-                  onClick={() =>
-                    action(
-                      c.status === "archived" ? "publish" : "archive",
-                      c._id,
-                    )
-                  }
-                >
-                  {c.status === "archived" ? "Publish" : "Archive"}
-                </button>
-              </article>
-            ))}
-            <h2>Reviews</h2>
-            {extra.reviews.map((r) => (
+            <h2>Course reviews</h2>
+            {form("review")}
+            {info.map((r) => (
               <article key={r._id}>
-                {r.review}
-                <button onClick={() => action("remove review", r._id)}>
-                  Remove
-                </button>
-              </article>
-            ))}
-            <h2>Categories, notices, reports & audit log</h2>
-            {form("category")}
-            {form("setting")}
-            {extra.activity.map((x) => (
-              <article key={x._id}>
-                {date(x.createdAt)} · {x.kind} · {x.text}{" "}
-                {x.course && String(x.course)}
-                {x.kind !== "audit" && (
-                  <button onClick={() => action("remove", x._id)}>
-                    Dismiss
-                  </button>
-                )}
+                {r.studentId?.name} · {r.rating}/5 · {r.review}
               </article>
             ))}
           </>
-          <h2>
-            Payments · ₹
-            {info.payments
-              .reduce((a, p) => a + p.amount - (p.refunded || 0), 0)
-              .toFixed(2)}{" "}
-            net
-          </h2>
-          {info.payments.map((p) => (
-            <article key={p._id}>
-              {date(p.createdAt)} · {p.courseId?.title} · ₹{p.amount} ·{" "}
-              {p.status}{" "}
-              {user._id === p.studentId && (
-                <button onClick={() => setSelected(p)}>Receipt</button>
-              )}
-              {user._id === p.studentId && p.invoiceId && (
-                <button
-                  onClick={() =>
-                    api
-                      .get("/payments/invoice/" + p._id)
-                      .then((r) => location.assign(r.data.url))
-                      .catch(() => alert("Invoice not ready yet"))
-                  }
-                >
-                  Download invoice
-                </button>
-              )}
-              {admin && p.status === "succeeded" && (
-                <button onClick={() => action("refund", p._id)}>Refund</button>
-              )}
-            </article>
-          ))}
-        </>
-      )}
-    </main>
+        ) : id ? (
+          <>
+            <h2>Course community</h2>
+            {(owner
+              ? ["announcement", "assignment", "question"]
+              : ["reminder", "report"]
+            ).map((k) => (
+              <div key={k}>{form(k)}</div>
+            ))}
+            {form("discussion")}
+            {owner && (
+              <>
+                <h2>Student progress</h2>
+                {info.students.map((s, i) => (
+                  <p key={i}>
+                    {s.name} · {s.progress}%
+                  </p>
+                ))}
+              </>
+            )}
+            {info.entries.map((x) => {
+              const index = course.chapters.findIndex(
+                (c) => c._id === x.chapter,
+              );
+              return (
+                <article key={x._id}>
+                  <b>
+                    {x.kind} · {x.author?.name}
+                  </b>{" "}
+                  · {date(x.createdAt)}
+                  {x.parent && (
+                    <p>
+                      Reply to{" "}
+                      {info.entries.find((e) => e._id === x.parent)?.text}
+                    </p>
+                  )}
+                  <p>{x.text}</p>
+                  {index >= 0 && (
+                    <a
+                      href={
+                        "/course/" +
+                        id +
+                        "/content?chapter=" +
+                        index +
+                        "&at=" +
+                        x.position
+                      }
+                    >
+                      Resume at {x.position}s
+                    </a>
+                  )}
+                  {x.kind === "assignment" &&
+                    !owner &&
+                    form("submission", x._id)}
+                  {x.kind === "submission" && owner && form("feedback", x._id)}
+                </article>
+              );
+            })}
+          </>
+        ) : null}
+      </main>
+    </>
   );
 }

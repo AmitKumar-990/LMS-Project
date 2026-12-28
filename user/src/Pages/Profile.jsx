@@ -11,15 +11,13 @@ import {
 import Navbar from "../component/home/Navbar";
 import InstructorSidebar from "../component/InstructorSidebar";
 import InstructorTopbar from "../component/InstructorTopbar";
-import api from "../axiosInstance";
+import Payments from "../component/Payments";
 const date = (x) =>
   new Date(x).toLocaleDateString("en-IN", {
     day: "numeric",
     month: "short",
     year: "numeric",
   });
-const money = (n) =>
-  n.toLocaleString("en-IN", { style: "currency", currency: "INR" });
 export default function Profile({
   user,
   info,
@@ -195,50 +193,11 @@ export default function Profile({
                   </article>
                 ))}
               </section>
-              <section className="panel" id="payments">
-                <h2>
-                  {teacher
-                    ? "Net sales before fees"
-                    : user.role === "admin"
-                      ? "Platform sales"
-                      : "Payments"}{" "}
-                  ·{" "}
-                  {money(
-                    info.payments
-                      .filter((p) => p.status === "succeeded")
-                      .reduce((a, p) => a + p.amount - (p.refunded || 0), 0),
-                  )}
-                </h2>
-                {!info.payments.length && <p>No transactions recorded.</p>}
-                {info.payments.map((p) => (
-                  <article key={p._id}>
-                    <div>
-                      <b>{p.courseId?.title}</b>
-                      <p>
-                        {date(p.createdAt)} · {money(p.amount)} · {p.status}{" "}
-                        {p.refunded > 0 && " · Refunded " + money(p.refunded)}
-                      </p>
-                    </div>
-                    {user._id === p.studentId && (
-                      <div className="actions">
-                        <button onClick={() => setSelected(p)}>Receipt</button>
-                        {p.invoiceId && (
-                          <button
-                            onClick={() =>
-                              api
-                                .get("/payments/invoice/" + p._id)
-                                .then((r) => location.assign(r.data.url))
-                                .catch(() => alert("Invoice not ready yet"))
-                            }
-                          >
-                            Download invoice
-                          </button>
-                        )}
-                      </div>
-                    )}
-                  </article>
-                ))}
-              </section>
+              <Payments
+                user={user}
+                payments={info.payments}
+                setSelected={setSelected}
+              />
             </div>
           </div>
         </main>

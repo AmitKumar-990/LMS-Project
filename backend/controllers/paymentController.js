@@ -89,6 +89,7 @@ export async function fulfill(session) {
         studentId,
         courseId,
         instructorId,
+        amountUnit: "rupees",
         amount: session.amount_total / 100,
         status: "succeeded",
         invoiceId: session.invoice,
@@ -120,7 +121,11 @@ export async function stripeWebhook(req, res) {
       { new: true },
     );
     check(p, 503);
-    if (p.refunded >= p.amount) {
+    if (
+      obj.refunded === true ||
+      (Number.isInteger(obj.amount) && obj.amount_refunded >= obj.amount) ||
+      (obj.amount == null && p.sessionId && p.refunded >= p.amount)
+    ) {
       await Payment.updateOne({ _id: p.id }, { status: "refunded" });
       if (
         !(await Payment.exists({

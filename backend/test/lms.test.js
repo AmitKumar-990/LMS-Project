@@ -212,9 +212,72 @@ test(
     assert.equal(totals.days.at(-1).enrollments, 2);
     await webhook("charge.refunded", {
       payment_intent: "pi_sample",
+      amount: 10000,
       amount_refunded: 10000,
     });
     assert.equal((await call("payments/status/cs_sample", s)).ready, false);
+    const samplePayment = {
+      courseId: paid._id,
+      studentId: student._id,
+      instructorId: teacher._id,
+      status: "succeeded",
+    };
+    await Payment.insertMany([
+      { ...samplePayment, stripePaymentIntentId: "old", amount: 49900 },
+      {
+        ...samplePayment,
+        stripePaymentIntentId: "current",
+        amount: 499,
+        sessionId: "cs_current",
+      },
+      {
+        ...samplePayment,
+        stripePaymentIntentId: "large",
+        amount: 49900,
+        amountUnit: "rupees",
+      },
+      {
+        ...samplePayment,
+        stripePaymentIntentId: "raw",
+        amount: 58900,
+        raw: { amount: 58900 },
+      },
+      {
+        ...samplePayment,
+        stripePaymentIntentId: "deleted",
+        courseId: new mongoose.Types.ObjectId(),
+        amount: 15200,
+        amountUnit: "paise",
+      },
+    ]);
+    const history = (await call("workspace", s)).payments;
+    assert.deepEqual(
+      history.map((p) => p.amount).sort((a, b) => a - b),
+      [100, 152, 499, 499, 589, 49900],
+    );
+    assert.equal(history.filter((p) => p.estimated).length, 1);
+    assert.equal(history.find((p) => !p.courseId).amount, 152);
+    assert.equal(
+      history.some((p) => p.raw || p.stripePaymentIntentId),
+      false,
+    );
+    await webhook("charge.refunded", {
+      payment_intent: "old",
+      amount: 49900,
+      amount_refunded: 9950,
+    });
+    const stats = await call("analytics/instructor", i);
+    assert.equal(stats.totalEarnings, 51539.5);
+    assert.equal(
+      (await call("workspace", s)).payments.reduce((n, p) => n + p.netPaise, 0),
+      5153950,
+    );
+    await webhook("charge.refunded", {
+      payment_intent: "old",
+      amount: 49900,
+      amount_refunded: 49900,
+    });
+    assert.equal((await call("analytics/instructor", i)).totalEarnings, 51140);
     await User.findByIdAndUpdate(student._id, { role: "admin" });
     assert.equal((await call("workspace/admin", s)).users.length, 2);
   },

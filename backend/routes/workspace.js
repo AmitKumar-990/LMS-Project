@@ -1,3 +1,4 @@
+import { paymentStages } from "../services/paymentAmounts.js";
 import { Router } from "express";
 import { Entry } from "../models/Entry.js";
 import User from "../models/User.js";
@@ -20,16 +21,31 @@ router.get("/", async (req, res) => {
   const tests = await Test.find({ userId: author, completed: true })
     .select("courseId score passed submittedAt createdAt questions._id")
     .populate("courseId", "title");
-  const payments = await Payment.find(
+  const filter =
     req.user.role === "admin"
       ? {}
       : req.user.role === "instructor"
-        ? { instructorId: author }
-        : { studentId: author },
-  )
-    .select("-raw -stripePaymentIntentId -sessionId")
-    .populate("courseId", "title")
-    .sort("-createdAt");
+        ? { instructorId: req.user._id }
+        : { studentId: req.user._id };
+  const payments = await Payment.aggregate([
+    { $match: filter },
+    { $sort: { createdAt: -1 } },
+    ...paymentStages,
+    {
+      $project: {
+        studentId: 1,
+        courseId: 1,
+        invoiceId: 1,
+        status: 1,
+        createdAt: 1,
+        amount: 1,
+        refunded: 1,
+        estimated: 1,
+        netPaise: 1,
+      },
+    },
+  ]);
+  await Payment.populate(payments, { path: "courseId", select: "title" });
   const notifications = await Entry.find({
     $or: [
       { author, kind: "reminder" },
