@@ -7,6 +7,7 @@ export const active = (studentId, courseId) => ({
   revoked: { $ne: true },
 });
 export const catalog = {
+  "chapters.0": { $exists: true },
   $or: [{ status: "published" }, { status: { $exists: false } }],
 };
 export async function learning(studentId, courseId) {

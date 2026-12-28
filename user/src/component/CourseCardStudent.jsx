@@ -9,7 +9,7 @@ export default function CourseCardStudent({ course }) {
     <div
       onClick={() => navigate(`/course/${course._id}`)}
       className="
-        group bg-white rounded-2xl border shadow-sm
+        group flex flex-col h-full bg-white rounded-2xl border shadow-sm
         hover:shadow-xl hover:-translate-y-1
         transition-all duration-300 cursor-pointer
         overflow-hidden
@@ -31,7 +31,7 @@ export default function CourseCardStudent({ course }) {
         )}
 
         {/* Hover Overlay */}
-        <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition flex items-center justify-center gap-3">
+        <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition flex items-center justify-center gap-3">
           {enrolled ? (
             <button
               onClick={(e) => {
@@ -70,7 +70,7 @@ export default function CourseCardStudent({ course }) {
       </div>
 
       {/* Content */}
-      <div className="p-4 flex flex-col gap-2">
+      <div className="p-4 flex flex-1 flex-col gap-2">
         <h3 className="text-lg font-semibold text-gray-800 line-clamp-2 min-h-[52px]">
           {course.title}
         </h3>
@@ -79,13 +79,14 @@ export default function CourseCardStudent({ course }) {
           By {course.instructor?.name || "Instructor"}
         </p>
 
-        <div className="mt-2 flex items-center justify-between">
+        <div className="mt-auto pt-2 flex items-center justify-between">
           <span className="text-xl font-bold text-blue-600">
-            ₹{course.price}
+            {course.price ? "₹" + course.price.toLocaleString("en-IN") : "Free"}
           </span>
 
           <span className="text-sm text-gray-400">
-            {course.chapters?.length || 0} lessons
+            {course.chapters?.length || 0}{" "}
+            {course.chapters?.length === 1 ? "lesson" : "lessons"}
           </span>
         </div>
       </div>

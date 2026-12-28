@@ -124,6 +124,27 @@ test(
     assert.equal((await call("enrollments/my", s))[0].progress, 100);
     await call("reviews/add", s, { courseId: id, rating: 5, review: "Great" });
     await call("wishlist/toggle", s, { courseId: id });
+    assert.equal((await call("wishlist/my", s))[0].enrolled, true);
+    const legacy = await mongoose.connection.collection("courses").insertOne({
+      instructor: new mongoose.Types.ObjectId(teacher._id),
+      title: "Legacy",
+      price: 0,
+      chapters: [],
+    });
+    assert.equal(
+      (await call("course/my-courses", i)).courses.find(
+        (c) => c._id === String(legacy.insertedId),
+      ).status,
+      "published",
+    );
+    assert.equal(
+      (await call("course/" + legacy.insertedId, i)).status,
+      "published",
+    );
+    assert.equal((await call("course/all")).total, 1);
+    await call("wishlist/toggle", s, { courseId: id, saved: false });
+    await call("wishlist/toggle", s, { courseId: id, saved: false });
+    assert.equal((await call("wishlist/my", s)).length, 0);
     const hub = "workspace/course/" + id;
     const discounts = await call(hub + "/coupons", i, {
       code: "early",
@@ -184,7 +205,11 @@ test(
       await webhook("checkout.session.completed", session);
     assert.equal(await Payment.countDocuments(), 1);
     assert.equal((await call("payments/status/cs_sample", s)).ready, true);
-    assert.equal((await call("analytics/instructor", i)).totalEarnings, 100);
+    const totals = await call("analytics/instructor", i);
+    assert.equal(totals.totalEarnings, 100);
+    assert.equal(totals.totalStudents, 1);
+    assert.equal(totals.totalEnrollments, 2);
+    assert.equal(totals.days.at(-1).enrollments, 2);
     await webhook("charge.refunded", {
       payment_intent: "pi_sample",
       amount_refunded: 10000,

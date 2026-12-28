@@ -19,9 +19,10 @@ export default function Coupons({ id }) {
     }
   }
   return (
-    <section className="tools">
+    <section className="panel mt-6">
       <h2>Discount codes</h2>
       <form
+        className="fields coupon"
         onSubmit={(e) => {
           e.preventDefault();
           const values = Object.fromEntries(new FormData(e.target));
@@ -31,26 +32,35 @@ export default function Coupons({ id }) {
           });
         }}
       >
-        <input
-          name="code"
-          required
-          pattern="[A-Za-z0-9_\-]{3,32}"
-          placeholder="Code"
-        />
-        <input
-          name="percent"
-          type="number"
-          required
-          min="1"
-          max="95"
-          placeholder="% off"
-        />
-        <input
-          name="expires"
-          aria-label="Expires"
-          type="datetime-local"
-          required
-        />
+        <label>
+          Coupon code
+          <input
+            name="code"
+            required
+            pattern="[A-Za-z0-9_\-]{3,32}"
+            placeholder="WELCOME20"
+          />
+        </label>
+        <label>
+          Discount (%)
+          <input
+            name="percent"
+            type="number"
+            required
+            min="1"
+            max="95"
+            placeholder="20"
+          />
+        </label>
+        <label>
+          Expires (local time)
+          <input
+            name="expires"
+            aria-label="Expires"
+            type="datetime-local"
+            required
+          />
+        </label>
         <button>Add coupon</button>
       </form>
       {items.map((c) => (

@@ -1,3 +1,4 @@
+import Profile from "./Profile";
 import { useState, useEffect } from "react";
 import { useLocation, useParams } from "react-router-dom";
 import api, { session, logout } from "../axiosInstance";
@@ -22,15 +23,12 @@ function Panel({ path }) {
     [error, setError] = useState(""),
     [selected, setSelected] = useState(null);
   const admin = path === "/admin",
-    reviews = path.endsWith("/reviews"),
-    wishlist = path === "/my-wishlist";
+    reviews = path.endsWith("/reviews");
   const url = reviews
     ? "/reviews/" + id
-    : wishlist
-      ? "/wishlist/my"
-      : id
-        ? "/workspace/course/" + id
-        : "/workspace";
+    : id
+      ? "/workspace/course/" + id
+      : "/workspace";
   useEffect(() => {
     Promise.all([
       api.get("/auth/me"),
@@ -45,6 +43,10 @@ function Panel({ path }) {
         setError(e.response?.data?.message || "Unable to load. Please retry."),
       );
   }, [url, admin, id]);
+  const { hash } = useLocation();
+  useEffect(() => {
+    if (data && hash) document.getElementById(hash.slice(1))?.scrollIntoView();
+  }, [data, hash]);
   if (!data)
     return (
       <main className="p-12">
@@ -160,6 +162,10 @@ function Panel({ path }) {
         <br />
       </Print>
     );
+  if (!admin && !id)
+    return (
+      <Profile {...data} send={send} setSelected={setSelected} error={error} />
+    );
   return (
     <main className="tools max-w-4xl mx-auto p-6">
       <nav>
@@ -189,26 +195,6 @@ function Panel({ path }) {
               {r.studentId?.name} · {r.rating}/5 · {r.review}
             </article>
           ))}
-        </>
-      ) : wishlist ? (
-        <>
-          <h2>Wishlist</h2>
-          {!info.length && "No saved courses."}
-          {info.map(
-            (w) =>
-              w.courseId && (
-                <article key={w._id}>
-                  <a href={"/course/" + w.courseId._id}>{w.courseId.title}</a>
-                  <button
-                    onClick={() =>
-                      send("/wishlist/toggle", { courseId: w.courseId._id })
-                    }
-                  >
-                    Remove
-                  </button>
-                </article>
-              ),
-          )}
         </>
       ) : id ? (
         <>
@@ -267,121 +253,67 @@ function Panel({ path }) {
         </>
       ) : (
         <>
-          {admin ? (
-            <>
-              <h2>Manage accounts</h2>
-              {extra.users.map((u) => (
-                <article key={u._id}>
-                  {u.email} · {u.role}{" "}
-                  {u._id !== user._id && (
-                    <button
-                      onClick={() =>
-                        action(u.disabled ? "enable" : "disable", u._id)
-                      }
-                    >
-                      {u.disabled ? "Enable" : "Disable"}
-                    </button>
-                  )}
-                  {u.role === "instructor" && !u.approved && (
-                    <button onClick={() => action("approve", u._id)}>
-                      Approve
-                    </button>
-                  )}
-                </article>
-              ))}
-              <h2>Courses</h2>
-              {extra.courses.map((c) => (
-                <article key={c._id}>
-                  {c.title} · {c.status}
+          <>
+            <h2>Manage accounts</h2>
+            {extra.users.map((u) => (
+              <article key={u._id}>
+                {u.email} · {u.role}{" "}
+                {u._id !== user._id && (
                   <button
                     onClick={() =>
-                      action(
-                        c.status === "archived" ? "publish" : "archive",
-                        c._id,
-                      )
+                      action(u.disabled ? "enable" : "disable", u._id)
                     }
                   >
-                    {c.status === "archived" ? "Publish" : "Archive"}
+                    {u.disabled ? "Enable" : "Disable"}
                   </button>
-                </article>
-              ))}
-              <h2>Reviews</h2>
-              {extra.reviews.map((r) => (
-                <article key={r._id}>
-                  {r.review}
-                  <button onClick={() => action("remove review", r._id)}>
-                    Remove
+                )}
+                {u.role === "instructor" && !u.approved && (
+                  <button onClick={() => action("approve", u._id)}>
+                    Approve
                   </button>
-                </article>
-              ))}
-              <h2>Categories, notices, reports & audit log</h2>
-              {form("category")}
-              {form("setting")}
-              {extra.activity.map((x) => (
-                <article key={x._id}>
-                  {date(x.createdAt)} · {x.kind} · {x.text}{" "}
-                  {x.course && String(x.course)}
-                  {x.kind !== "audit" && (
-                    <button onClick={() => action("remove", x._id)}>
-                      Dismiss
-                    </button>
-                  )}
-                </article>
-              ))}
-            </>
-          ) : (
-            <>
-              <h2>Profile</h2>
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  send(
-                    "/auth/me",
-                    Object.fromEntries(new FormData(e.target)),
-                    "put",
-                  );
-                }}
-              >
-                <input
-                  required
-                  name="name"
-                  aria-label="Name"
-                  defaultValue={user.name}
-                />
-                <input
-                  type="password"
-                  name="currentPassword"
-                  placeholder="Current password"
-                />
-                <input
-                  type="password"
-                  name="password"
-                  placeholder="New password (optional)"
-                  minLength={8}
-                />
-                <button>Save profile</button>
-              </form>
-              <h2>Notifications</h2>
-              {info.notifications.map((n) => (
-                <article key={n._id}>
-                  {n.course?.title} · {n.kind} · {n.text}{" "}
-                  {n.due && new Date(n.due).toLocaleString()}
-                </article>
-              ))}
-              <h2>Assessment history</h2>
-              {info.tests.map((t) => (
-                <article key={t._id}>
-                  {t.courseId?.title} · {date(t.createdAt)} · {t.score}/
-                  {t.questions.length}{" "}
-                  {t.passed ? (
-                    <button onClick={() => setSelected(t)}>Certificate</button>
-                  ) : (
-                    "Not passed"
-                  )}
-                </article>
-              ))}
-            </>
-          )}
+                )}
+              </article>
+            ))}
+            <h2>Courses</h2>
+            {extra.courses.map((c) => (
+              <article key={c._id}>
+                {c.title} · {c.status}
+                <button
+                  onClick={() =>
+                    action(
+                      c.status === "archived" ? "publish" : "archive",
+                      c._id,
+                    )
+                  }
+                >
+                  {c.status === "archived" ? "Publish" : "Archive"}
+                </button>
+              </article>
+            ))}
+            <h2>Reviews</h2>
+            {extra.reviews.map((r) => (
+              <article key={r._id}>
+                {r.review}
+                <button onClick={() => action("remove review", r._id)}>
+                  Remove
+                </button>
+              </article>
+            ))}
+            <h2>Categories, notices, reports & audit log</h2>
+            {form("category")}
+            {form("setting")}
+            {extra.activity.map((x) => (
+              <article key={x._id}>
+                {date(x.createdAt)} · {x.kind} · {x.text}{" "}
+                {x.course && String(x.course)}
+                {x.kind !== "audit" && (
+                  <button onClick={() => action("remove", x._id)}>
+                    Dismiss
+                  </button>
+                )}
+              </article>
+            ))}
+          </>
           <h2>
             Payments · ₹
             {info.payments

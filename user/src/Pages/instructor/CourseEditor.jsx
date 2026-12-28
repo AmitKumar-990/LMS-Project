@@ -65,7 +65,7 @@ export default function CourseEditor() {
         <InstructorSidebar />
       </div>
 
-      <div className="md:ml-64 w-full">
+      <div className="md:ml-64 min-w-0 flex-1">
         <InstructorTopbar />
         <nav className="md:hidden p-4 flex flex-wrap gap-4">
           <a href="/instructor/dashboard">Dashboard</a>
@@ -74,10 +74,10 @@ export default function CourseEditor() {
           <a href="/profile">Account</a>
         </nav>
 
-        <div className="p-6 max-w-7xl mx-auto">
+        <div className="p-3 lg:p-6 max-w-7xl mx-auto">
           {/* Header */}
           <div className="bg-white rounded-xl shadow p-6 mb-6">
-            <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+            <div className="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-4">
               <div>
                 <h1 className="text-3xl font-bold text-gray-800">
                   {course.title}
@@ -88,24 +88,29 @@ export default function CourseEditor() {
 
                 <div className="flex flex-wrap gap-3 mt-3 text-sm">
                   <span className="px-3 py-1 bg-blue-100 text-blue-700 rounded-full">
-                    ₹ {course.price}
+                    {course.price
+                      ? "₹" + course.price.toLocaleString("en-IN")
+                      : "Free"}
                   </span>
                   <span className="px-3 py-1 bg-green-100 text-green-700 rounded-full">
                     {course.category || "Uncategorized"}
                   </span>
                   <span className="px-3 py-1 bg-gray-100 text-gray-700 rounded-full">
-                    Status: Draft
+                    <span className="capitalize">{course.status}</span>
+                    {course.status === "published" &&
+                      !course.chapters.length &&
+                      " · Hidden until a lesson is added"}
                   </span>
                 </div>
               </div>
 
               {/* Tabs */}
-              <div className="flex bg-gray-100 p-1 rounded-lg overflow-x-auto">
+              <div className="flex flex-wrap shrink-0 bg-gray-100 p-1 rounded-lg">
                 {tabs.map((tab) => (
                   <button
                     key={tab.key}
                     onClick={() => setActiveTab(tab.key)}
-                    className={`flex items-center gap-2 px-4 py-2 rounded-lg transition font-medium ${
+                    className={`flex items-center gap-2 px-2 sm:px-4 py-2 rounded-lg text-sm [&>svg]:hidden sm:[&>svg]:block transition font-medium ${
                       activeTab === tab.key
                         ? "bg-blue-600 text-white shadow"
                         : "text-gray-700 hover:bg-white"
@@ -120,7 +125,7 @@ export default function CourseEditor() {
           </div>
 
           {/* Content */}
-          <div className="bg-white rounded-xl shadow p-6">
+          <div className="editor">
             {activeTab === "Overview" && (
               <OverviewTab course={course} refresh={fetchCourse} />
             )}

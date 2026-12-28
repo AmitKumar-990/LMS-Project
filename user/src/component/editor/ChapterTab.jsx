@@ -199,7 +199,7 @@ export default function ChaptersTab({ course, refresh }) {
 
           <button
             onClick={handleAdd}
-            className="self-start px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700"
+            className="justify-self-start px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700"
           >
             Add Chapter
           </button>
@@ -214,7 +214,7 @@ export default function ChaptersTab({ course, refresh }) {
           return (
             <div key={ch._id} className="bg-white rounded-xl shadow p-6">
               {/* HEADER */}
-              <div className="flex justify-between items-start gap-4">
+              <div className="lesson">
                 <div>
                   <p className="text-sm text-gray-500">Chapter {index + 1}</p>
 
@@ -237,7 +237,7 @@ export default function ChaptersTab({ course, refresh }) {
                       <h3 className="text-lg font-semibold mt-1">{ch.title}</h3>
                       <p className="text-gray-600 text-sm">{ch.description}</p>
                       <form
-                        className="tools"
+                        className="fields lesson-fields"
                         onSubmit={async (e) => {
                           e.preventDefault();
                           const f = new FormData(e.currentTarget);
@@ -248,22 +248,34 @@ export default function ChaptersTab({ course, refresh }) {
                               preview: f.has("preview"),
                             });
                             await refresh();
+                            Swal.fire({
+                              icon: "success",
+                              title: "Lesson saved",
+                              timer: 1100,
+                              showConfirmButton: false,
+                            });
                           } catch {
                             Swal.fire("Update failed");
                           }
                         }}
                       >
-                        <input
-                          name="section"
-                          placeholder="Section name"
-                          defaultValue={ch.section}
-                        />
-                        <textarea
-                          name="transcript"
-                          placeholder="Lesson transcript for assessments"
-                          defaultValue={ch.transcript}
-                        />
                         <label>
+                          Section name
+                          <input
+                            name="section"
+                            placeholder="Section name"
+                            defaultValue={ch.section}
+                          />
+                        </label>
+                        <label>
+                          Lesson transcript
+                          <textarea
+                            name="transcript"
+                            placeholder="Lesson transcript for assessments"
+                            defaultValue={ch.transcript}
+                          />
+                        </label>
+                        <label className="check">
                           <input
                             type="checkbox"
                             name="preview"
@@ -298,13 +310,13 @@ export default function ChaptersTab({ course, refresh }) {
                     <>
                       <button
                         onClick={() => startEdit(ch)}
-                        className="px-4 py-1 bg-yellow-400 rounded"
+                        className="px-4 py-1 bg-blue-50 text-blue-700 rounded-lg"
                       >
                         Edit
                       </button>
                       <button
                         onClick={() => handleDelete(ch._id)}
-                        className="px-4 py-1 bg-red-600 text-white rounded"
+                        className="px-4 py-1 bg-red-50 text-red-700 rounded-lg"
                       >
                         Delete
                       </button>
@@ -314,7 +326,7 @@ export default function ChaptersTab({ course, refresh }) {
               </div>
 
               {/* CONTENT UPLOAD */}
-              <div className="mt-6 grid md:grid-cols-2 gap-6">
+              <div className="mt-6 grid sm:grid-cols-2 gap-4 border-t pt-4">
                 {/* VIDEO */}
                 <div>
                   <p className="font-medium text-gray-700 mb-2">Video</p>
@@ -348,7 +360,7 @@ export default function ChaptersTab({ course, refresh }) {
                 {/* PDF */}
                 <div>
                   <p className="font-medium text-gray-700 mb-2">PDF</p>
-                  <label className="inline-block px-4 py-2 bg-purple-600 text-white rounded cursor-pointer">
+                  <label className="inline-block px-4 py-2 bg-blue-600 text-white rounded cursor-pointer">
                     Upload PDF
                     <input
                       type="file"
@@ -373,16 +385,16 @@ export default function ChaptersTab({ course, refresh }) {
               </div>
 
               {/* ORDER */}
-              <div className="mt-6 flex gap-2">
+              <div className="mt-6 flex flex-wrap gap-2">
                 <button
                   onClick={() => moveChapter(index, "up")}
-                  className="px-3 py-1 border rounded"
+                  className="px-3 py-2 border rounded-lg text-sm"
                 >
                   ↑ Move Up
                 </button>
                 <button
                   onClick={() => moveChapter(index, "down")}
-                  className="px-3 py-1 border rounded"
+                  className="px-3 py-2 border rounded-lg text-sm"
                 >
                   ↓ Move Down
                 </button>

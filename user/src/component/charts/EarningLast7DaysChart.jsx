@@ -26,6 +26,7 @@ export default function EarningsLast7DaysChart({ data }) {
 
         <Area
           type="monotone"
+          name="Net sales (₹)"
           dataKey="earning"
           stroke="#16a34a"
           strokeWidth={3}

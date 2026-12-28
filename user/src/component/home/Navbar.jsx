@@ -76,7 +76,9 @@ export default function Navbar() {
             My Learning
           </Link>
 
-          {/* PROFILE */}
+          <Link to="/my-wishlist" className={isActive("/my-wishlist")}>
+            Wishlist
+          </Link>
           <div className="relative" ref={profileRef}>
             <button
               onClick={() => setOpenProfile(!openProfile)}
@@ -149,6 +151,7 @@ export default function Navbar() {
           <Link to="/my-courses" onClick={() => setOpenMenu(false)}>
             My Learning
           </Link>
+          <Link to="/my-wishlist">Wishlist</Link>
           <hr />
           <button onClick={() => navigate("/profile")} className="text-left">
             Profile

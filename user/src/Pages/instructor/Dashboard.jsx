@@ -1,10 +1,11 @@
+import { createElement } from "react";
 import { useEffect, useState } from "react";
 import api from "../../axiosInstance";
 import InstructorSidebar from "../../component/InstructorSidebar";
 import InstructorTopbar from "../../component/InstructorTopbar";
 import StudentsLast7DaysChart from "../../component/charts/StudentLast7DaysChart";
 import EarningsLast7DaysChart from "../../component/charts/EarningLast7DaysChart";
-import { BookOpen, Users, IndianRupee } from "lucide-react";
+import InstructorStats from "../../component/InstructorStats";
 
 export default function Dashboard() {
   const [stats, setStats] = useState(null);
@@ -22,12 +23,12 @@ export default function Dashboard() {
           : "Loading analytics…"}
       </p>
     );
-  const { totalCourses } = stats;
+
   return (
     <div className="flex bg-gray-100 min-h-screen">
       <InstructorSidebar />
 
-      <div className="md:ml-64 w-full">
+      <div className="md:ml-64 min-w-0 flex-1">
         <InstructorTopbar />
         <nav className="md:hidden p-4 flex flex-wrap gap-4">
           <a href="/instructor/dashboard">Dashboard</a>
@@ -36,44 +37,30 @@ export default function Dashboard() {
           <a href="/profile">Account</a>
         </nav>
 
-        <div className="p-8">
+        <div className="p-4 lg:p-8 max-w-[1440px] mx-auto">
           <h1 className="text-3xl font-bold text-gray-800">
             Instructor Dashboard
           </h1>
 
-          {/* Small Stats Cards */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mt-8">
-            <div className="bg-white p-6 rounded-xl shadow flex items-center gap-4">
-              <BookOpen className="text-blue-600" size={36} />
-              <div>
-                <p className="text-gray-500 text-sm">Total Courses</p>
-                <h2 className="text-2xl font-bold">{totalCourses}</h2>
-              </div>
-            </div>
-
-            <div className="bg-white p-6 rounded-xl shadow flex items-center gap-4">
-              <Users className="text-emerald-600" size={36} />
-              <div>
-                <p className="text-gray-500 text-sm">Total Students</p>
-                <h2 className="text-2xl font-bold">{stats.totalStudents}</h2>
-              </div>
-            </div>
-
-            <div className="bg-white p-6 rounded-xl shadow flex items-center gap-4">
-              <IndianRupee className="text-purple-600" size={36} />
-              <div>
-                <p className="text-gray-500 text-sm">Net sales (before fees)</p>
-                <h2 className="text-2xl font-bold">
-                  ₹{(stats.totalEarnings || 0).toLocaleString()}
-                </h2>
-              </div>
-            </div>
-          </div>
-
-          {/* Charts */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mt-10">
-            <StudentsLast7DaysChart data={stats.days} />
-            <EarningsLast7DaysChart data={stats.days} />
+          <InstructorStats stats={stats} />
+          <div className="grid lg:grid-cols-2 gap-5">
+            {[
+              ["New enrollments", "enrollments", StudentsLast7DaysChart],
+              ["Net sales (INR)", "earning", EarningsLast7DaysChart],
+            ].map(([title, key, Chart]) => (
+              <section key={key} className="panel min-w-0">
+                <h2>{title}</h2>
+                <p className="text-sm text-slate-500 mb-5">Last 7 days · UTC</p>
+                {stats.days.some((day) => day[key]) ? (
+                  createElement(Chart, { data: stats.days })
+                ) : (
+                  <div className="text-center bg-slate-50 py-12 rounded-xl text-slate-500">
+                    No {key === "enrollments" ? "new enrollments" : "sales"} in
+                    the last 7 days.
+                  </div>
+                )}
+              </section>
+            ))}
           </div>
         </div>
       </div>

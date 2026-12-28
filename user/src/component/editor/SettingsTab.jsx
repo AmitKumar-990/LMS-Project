@@ -12,7 +12,7 @@ export default function SettingsTab({ course, refresh }) {
       text: "Hide from catalog and preserve existing access.",
       icon: "warning",
       showCancelButton: true,
-      confirmButtonText: "Yes, delete it",
+      confirmButtonText: "Archive course",
       cancelButtonText: "Cancel",
     }).then(async (result) => {
       if (result.isConfirmed) {
@@ -29,7 +29,7 @@ export default function SettingsTab({ course, refresh }) {
         } catch (err) {
           Swal.fire({
             title: "Error",
-            text: err.response?.data?.message || "Delete failed",
+            text: err.response?.data?.message || "Archive failed",
             icon: "error",
           });
         }
@@ -38,11 +38,11 @@ export default function SettingsTab({ course, refresh }) {
   };
 
   return (
-    <div className="bg-white p-6 rounded shadow">
+    <div className="panel">
       <h3 className="font-semibold text-lg">Course Settings</h3>
 
       <form
-        className="tools grid gap-3"
+        className="fields"
         onSubmit={async (e) => {
           e.preventDefault();
           try {
@@ -61,7 +61,9 @@ export default function SettingsTab({ course, refresh }) {
           Visibility{" "}
           <select name="status" defaultValue={course.status || "published"}>
             {["draft", "published", "archived"].map((v) => (
-              <option key={v}>{v}</option>
+              <option value={v} key={v}>
+                {v[0].toUpperCase() + v.slice(1)}
+              </option>
             ))}
           </select>
         </label>
@@ -69,30 +71,65 @@ export default function SettingsTab({ course, refresh }) {
           Difficulty{" "}
           <select name="difficulty" defaultValue={course.difficulty}>
             {["Beginner", "Intermediate", "Advanced"].map((v) => (
-              <option key={v}>{v}</option>
+              <option value={v} key={v}>
+                {v[0].toUpperCase() + v.slice(1)}
+              </option>
             ))}
           </select>
         </label>
-        {["language", "objectives", "prerequisites", "passMark", "minutes"].map(
-          (k) => (
-            <label key={k}>
-              {k}{" "}
-              <input
-                name={k}
-                required={["minutes", "passMark"].includes(k)}
-                defaultValue={
-                  course[k] ??
-                  (k === "minutes" ? 30 : k === "passMark" ? 60 : "")
-                }
-              />
-            </label>
-          ),
-        )}
-        <button>Save course settings</button>
-        <a href={"/course/" + course._id}>Preview course</a>
-        <a href={"/course/" + course._id + "/community"}>
-          Students, assignments & question bank
-        </a>
+        <label className="wide">
+          Language
+          <input
+            name="language"
+            defaultValue={course.language}
+            placeholder="e.g. English"
+          />
+        </label>
+        <label>
+          Learning objectives
+          <textarea
+            name="objectives"
+            defaultValue={course.objectives}
+            placeholder="What will students learn?"
+          />
+        </label>
+        <label>
+          Prerequisites
+          <textarea
+            name="prerequisites"
+            defaultValue={course.prerequisites}
+            placeholder="What should students know first?"
+          />
+        </label>
+        <label>
+          Passing score (%)
+          <input
+            type="number"
+            required
+            min="1"
+            max="100"
+            name="passMark"
+            defaultValue={course.passMark ?? 60}
+          />
+        </label>
+        <label>
+          Time limit (minutes)
+          <input
+            type="number"
+            required
+            min="1"
+            max="180"
+            name="minutes"
+            defaultValue={course.minutes ?? 30}
+          />
+        </label>
+        <div className="wide actions">
+          <button>Save course settings</button>
+          <a href={"/course/" + course._id}>Preview course</a>
+          <a href={"/course/" + course._id + "/community"}>
+            Students & assignments
+          </a>
+        </div>
       </form>
       <Coupons id={course._id} />
       <div className="mt-6">

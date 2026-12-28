@@ -26,7 +26,7 @@ Students can enroll for free or pay through hosted Stripe Checkout. The course c
 
 ## Existing installations
 
-Back up and rehearse on staging first. Courses missing status remain visible in the catalog. Review legacy publications and enrollment records against actual receipts. Legacy public media URLs must be re-uploaded as protected assets and retired at the provider. This code does not migrate historical Cloudinary files, standalone Content documents or reconstruct missing transactions. Reconcile duplicates before creating unique review, wishlist and payment indexes. Replace any old nonunique stripePaymentIntentId index with a unique one after reconciliation. Finish or reconcile old checkout sessions before cutover because the new webhook uses Checkout Session metadata. Request fresh reset links after upgrading.
+Back up and rehearse on staging first. Courses missing status are treated as published. Courses without lessons are excluded from discovery and new checkout until a lesson is added. Review legacy publications and enrollment records against actual receipts. Legacy public media URLs must be re-uploaded as protected assets and retired at the provider. This code does not migrate historical Cloudinary files, standalone Content documents or reconstruct missing transactions. Reconcile duplicates before creating unique review, wishlist and payment indexes. Replace any old nonunique stripePaymentIntentId index with a unique one after reconciliation. Finish or reconcile old checkout sessions before cutover because the new webhook uses Checkout Session metadata. Request fresh reset links after upgrading.
 
 ## Verification
 

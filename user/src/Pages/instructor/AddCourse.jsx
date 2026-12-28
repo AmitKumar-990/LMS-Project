@@ -61,7 +61,7 @@ export default function AddCourse() {
     <div className="flex bg-gray-100 min-h-screen">
       <InstructorSidebar />
 
-      <div className="md:ml-64 w-full">
+      <div className="md:ml-64 min-w-0 flex-1">
         <InstructorTopbar />
         <nav className="md:hidden p-4 flex flex-wrap gap-4">
           <a href="/instructor/dashboard">Dashboard</a>

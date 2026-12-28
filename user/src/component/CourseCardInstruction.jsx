@@ -1,7 +1,7 @@
 import { useNavigate } from "react-router-dom";
 import Swal from "sweetalert2";
 import { deleteCourse } from "../api/courseAPI";
-import { Pencil, Trash2, BookOpen } from "lucide-react";
+import { Pencil, Archive, BookOpen } from "lucide-react";
 
 export default function CourseCardInstructor({ course, reload }) {
   const navigate = useNavigate();
@@ -33,7 +33,7 @@ export default function CourseCardInstructor({ course, reload }) {
   };
 
   return (
-    <div className="group bg-white rounded-2xl shadow-md hover:shadow-xl transition-all duration-300 overflow-hidden border">
+    <div className="group flex flex-col h-full bg-white rounded-2xl shadow-md hover:shadow-xl transition-all duration-300 overflow-hidden border">
       {/* IMAGE */}
       <div className="relative h-44 overflow-hidden">
         <img
@@ -43,7 +43,7 @@ export default function CourseCardInstructor({ course, reload }) {
         />
 
         {/* HOVER OVERLAY */}
-        <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition flex items-center justify-center gap-4">
+        <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition flex items-center justify-center gap-4">
           <button
             onClick={() => navigate(`/instructor/course-editor/${course._id}`)}
             className="bg-blue-600 hover:bg-blue-700 text-white p-3 rounded-full"
@@ -55,17 +55,18 @@ export default function CourseCardInstructor({ course, reload }) {
           <button
             onClick={handleDelete}
             className="bg-red-600 hover:bg-red-700 text-white p-3 rounded-full"
-            title="Delete Course"
+            title="Archive course"
           >
-            <Trash2 size={18} />
+            <Archive size={18} />
           </button>
         </div>
       </div>
 
       {/* CONTENT */}
-      <div className="p-4 flex flex-col gap-2">
+      <div className="p-4 flex flex-1 flex-col gap-2">
+        <span className="badge capitalize">{course.status}</span>
         <h2 className="font-semibold text-gray-800 line-clamp-2 min-h-[48px]">
-          {course.title} · {course.status || "published"}
+          {course.title}
         </h2>
 
         <p className="text-sm text-gray-500 line-clamp-2">
@@ -73,14 +74,15 @@ export default function CourseCardInstructor({ course, reload }) {
         </p>
 
         {/* META */}
-        <div className="flex items-center justify-between mt-3">
+        <div className="flex items-center justify-between mt-auto pt-3">
           <span className="text-sm font-medium text-blue-600">
-            ₹{course.price || 0}
+            {course.price ? "₹" + course.price.toLocaleString("en-IN") : "Free"}
           </span>
 
           <span className="flex items-center gap-1 text-sm text-gray-500">
             <BookOpen size={16} />
-            {course.chapters?.length || 0} Chapters
+            {course.chapters?.length || 0}{" "}
+            {course.chapters?.length === 1 ? "lesson" : "lessons"}
           </span>
         </div>
 

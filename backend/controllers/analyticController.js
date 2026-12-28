@@ -38,7 +38,7 @@ export async function getInstructorStats(req, res) {
     totalEarnings: earnings[0].all[0]?.total || 0,
     days: days.map((day) => ({
       day: day.slice(5),
-      students: counts.find((c) => c._id === day)?.count || 0,
+      enrollments: counts.find((c) => c._id === day)?.count || 0,
       earning: earnings[0].daily.find((c) => c._id === day)?.total || 0,
     })),
   });

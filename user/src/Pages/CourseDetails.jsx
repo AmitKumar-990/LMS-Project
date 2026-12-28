@@ -81,7 +81,7 @@ export default function CourseDetails() {
 
   const handleWishlist = async () => {
     try {
-      const res = await toggleWishlist(course._id);
+      const res = await toggleWishlist(course._id, !wishSaved);
       setWishSaved(Boolean(res.data.saved));
     } catch (err) {
       if (err.response?.status === 401) navigate("/login");
@@ -218,7 +218,9 @@ export default function CourseDetails() {
                 </div>
 
                 <div className="mt-4 flex gap-2">
-                  {enrolled ? (
+                  {!course.chapters.length ? (
+                    <p>No lessons available yet.</p>
+                  ) : enrolled ? (
                     <button
                       onClick={handleStart}
                       className="w-full px-4 py-3 bg-green-600 text-white rounded-lg"

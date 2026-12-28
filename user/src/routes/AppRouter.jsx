@@ -1,4 +1,5 @@
 import { lazy } from "react";
+const Wishlist = lazy(() => import("../Pages/Wishlist"));
 const Workspace = lazy(() => import("../Pages/Workspace"));
 import { Routes, Route } from "react-router-dom";
 
@@ -36,6 +37,14 @@ import InstructorRoute from "./InstructorRoute";
 export default function AppRouter() {
   return (
     <Routes>
+      <Route
+        path="/my-wishlist"
+        element={
+          <ProtectedRoute>
+            <Wishlist />
+          </ProtectedRoute>
+        }
+      />
       <Route path="/login" element={<Login />} />
       <Route path="/register" element={<Register />} />
       <Route path="/home" element={<Home />} />
@@ -149,7 +158,7 @@ export default function AppRouter() {
       />
       {[
         "/profile",
-        "/my-wishlist",
+
         "/course/:id/reviews",
         "/course/:id/community",
         "/admin",

@@ -17,8 +17,7 @@ export default function OverviewTab({ course, refresh }) {
   const handleChange = (e) =>
     setForm({ ...form, [e.target.name]: e.target.value });
 
-  const handleThumbnail = (url) =>
-    setForm({ ...form, thumbnailUrl: url });
+  const handleThumbnail = (url) => setForm({ ...form, thumbnailUrl: url });
 
   const handleSave = async () => {
     setSaving(true);
@@ -39,7 +38,6 @@ export default function OverviewTab({ course, refresh }) {
 
   return (
     <div className="space-y-8">
-
       {/* BASIC INFO */}
       <div className="bg-white p-6 rounded-xl shadow">
         <h2 className="text-xl font-semibold mb-4">Basic Information</h2>
@@ -109,9 +107,7 @@ export default function OverviewTab({ course, refresh }) {
 
       {/* THUMBNAIL */}
       <div className="bg-white p-6 rounded-xl shadow">
-        <h2 className="text-xl font-semibold mb-4">Course Thumbnail</h2>
-
-        <div className="flex flex-col md:flex-row gap-6 items-start">
+        <div className="flex flex-wrap gap-6 items-start">
           <ThumbnailUploader onUpload={handleThumbnail} />
 
           {form.thumbnailUrl && (

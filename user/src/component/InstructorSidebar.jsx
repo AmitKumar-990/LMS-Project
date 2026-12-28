@@ -4,7 +4,13 @@ import Swal from "sweetalert2";
 // import { LogOut } from "lucide-react";
 
 import { Link, useLocation } from "react-router-dom";
-import { LayoutDashboard, BookOpen, PlusCircle, LogOut } from "lucide-react";
+import {
+  User,
+  LayoutDashboard,
+  BookOpen,
+  PlusCircle,
+  LogOut,
+} from "lucide-react";
 
 export default function InstructorSidebar() {
   const { pathname } = useLocation();
@@ -30,7 +36,7 @@ export default function InstructorSidebar() {
   if (role !== "instructor") return null;
 
   const menu = [
-    { label: "Account & sales", to: "/profile", icon: <BookOpen size={20} /> },
+    { label: "Account & sales", to: "/profile", icon: <User size={20} /> },
     {
       label: "Dashboard",
       to: "/instructor/dashboard",
@@ -59,7 +65,10 @@ export default function InstructorSidebar() {
       {/* MENU */}
       <nav className="flex-1 px-4 py-6 space-y-2">
         {menu.map((item) => {
-          const active = pathname === item.to;
+          const active =
+            pathname === item.to ||
+            (item.to === "/instructor/my-courses" &&
+              pathname.startsWith("/instructor/course-editor/"));
 
           return (
             <Link

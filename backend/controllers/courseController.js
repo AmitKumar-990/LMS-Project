@@ -23,7 +23,7 @@ function edit(c, body) {
   check(c.title?.trim() && c.price != null);
 }
 export async function createCourse(req, res) {
-  const course = new Course({ instructor: req.user.id });
+  const course = new Course({ instructor: req.user.id, status: "draft" });
   edit(course, req.body);
   res.status(201).json(await course.save());
 }
@@ -36,7 +36,11 @@ export async function getAllCourses(req, res) {
   const { q, category, difficulty, min, max } = req.query;
   const filter = { $and: [catalog] };
   if (category && category !== "All") filter.category = String(category);
-  if (difficulty && difficulty !== "All")
+  if (difficulty === "Beginner")
+    filter.$and.push({
+      $or: [{ difficulty: "Beginner" }, { difficulty: { $exists: false } }],
+    });
+  else if (difficulty && difficulty !== "All")
     filter.difficulty = String(difficulty);
   if (min || max)
     filter.price = { $gte: Number(min || 0), $lte: Number(max || 999999) };
@@ -91,6 +95,8 @@ export async function getCourseById(req, res) {
     .populate("chapters")
     .lean();
   check(course, 404);
+  course.status ??= "published";
+  course.difficulty ??= "Beginner";
   course.enrolledCount = await Enrollment.countDocuments({
     courseId: course._id,
     revoked: { $ne: true },
@@ -131,7 +137,7 @@ export async function updateCourse(req, res) {
     c.chapters = req.body.chapters;
   }
   if (req.body.status) {
-    if (req.body.status === "published") {
+    if (req.body.status === "published" && c.status !== "published") {
       check(c.chapters.length, 400, "Add a lesson first");
       check(
         process.env.REQUIRE_APPROVAL !== "true" || req.user.approved,

@@ -1,11 +1,19 @@
 import { logout } from "../axiosInstance";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import { useState } from "react";
 import Swal from "sweetalert2";
-import { Bell, Search, LogOut, User } from "lucide-react";
+import { Bell, LogOut, User } from "lucide-react";
 
 export default function InstructorTopbar() {
   const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const title = pathname.startsWith("/instructor/course-editor/")
+    ? "Course editor"
+    : {
+        "/instructor/my-courses": "My courses",
+        "/instructor/add-course": "Add course",
+        "/profile": "Account & sales",
+      }[pathname] || "Dashboard";
   const [openProfile, setOpenProfile] = useState(false);
 
   const handleLogout = () => {
@@ -25,30 +33,16 @@ export default function InstructorTopbar() {
 
   return (
     <header className="sticky top-0 z-40 bg-white border-b shadow-sm px-6 py-4 flex items-center justify-between">
-      {/* LEFT */}
-      <div>
-        <h2 className="text-xl font-semibold text-gray-800">
-          Instructor Dashboard
-        </h2>
-        <p className="text-sm text-gray-500">Manage courses & students</p>
-      </div>
-
-      {/* CENTER SEARCH
-      <div className="hidden md:flex items-center bg-gray-100 rounded-lg px-3 py-2 w-72">
-        <Search size={18} className="text-gray-400" />
-        <input
-          type="text"
-          placeholder="Search courses..."
-          className="bg-transparent outline-none ml-2 w-full text-sm"
-        />
-      </div> */}
-
+      <div className="text-sm text-slate-500">
+        Instructor <span className="mx-2">/</span>{" "}
+        <strong className="text-slate-900">{title}</strong>
+      </div>{" "}
       {/* RIGHT */}
       <div className="flex items-center gap-5 relative">
         {/* Notification */}
         <button
           aria-label="Notifications"
-          onClick={() => navigate("/profile")}
+          onClick={() => navigate("/profile#notifications")}
           className="relative hover:text-blue-600 transition"
         >
           <Bell size={22} />

@@ -15,7 +15,8 @@ const CourseSchema = new mongoose.Schema(
     status: {
       type: String,
       enum: ["draft", "published", "archived"],
-      default: "draft",
+      // Existing courses without a status were already public.
+      default: "published",
     },
     difficulty: {
       type: String,

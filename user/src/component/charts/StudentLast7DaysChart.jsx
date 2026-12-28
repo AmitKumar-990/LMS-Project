@@ -14,11 +14,12 @@ export default function StudentsLast7DaysChart({ data }) {
       <LineChart data={data}>
         <CartesianGrid strokeDasharray="3 3" />
         <XAxis dataKey="day" />
-        <YAxis />
+        <YAxis allowDecimals={false} width={32} />
         <Tooltip />
         <Line
           type="monotone"
-          dataKey="students"
+          name="Enrollments"
+          dataKey="enrollments"
           stroke="#2563eb"
           strokeWidth={3}
         />
