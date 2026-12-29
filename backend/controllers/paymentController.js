@@ -74,6 +74,9 @@ export async function createCheckoutSession(req, res) {
       mode: "payment",
       payment_method_types: ["card"],
       invoice_creation: { enabled: true },
+      ...(process.env.EMAIL_RECEIPTS === "true"
+        ? { customer_email: req.user.email }
+        : {}),
       metadata: {
         key,
         studentId,
@@ -268,6 +271,9 @@ async function checkoutCart(req, res) {
       mode: "payment",
       payment_method_types: ["card"],
       invoice_creation: { enabled: true },
+      ...(process.env.EMAIL_RECEIPTS === "true"
+        ? { customer_email: req.user.email }
+        : {}),
       expires_at: Math.floor(Date.now() / 1000) + 1860,
       metadata: {
         key,

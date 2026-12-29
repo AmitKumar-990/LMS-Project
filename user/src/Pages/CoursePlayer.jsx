@@ -138,6 +138,8 @@ export default function CoursePlayer() {
           >
             {currentChapter.videoUrl ? (
               <video
+                playsInline
+                preload="metadata"
                 key={currentChapter._id}
                 ref={videoRef}
                 onLoadedMetadata={(e) => {

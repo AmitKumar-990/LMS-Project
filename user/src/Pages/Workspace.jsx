@@ -1,3 +1,4 @@
+import Payments from "../component/Payments";
 import Admin from "./Admin";
 import { inr } from "../money";
 import Navbar from "../component/home/Navbar";
@@ -11,6 +12,7 @@ function Print({ title, children }) {
     <main className="tools p-12 text-center max-w-3xl mx-auto">
       <h1>GetSkillz · {title}</h1>
       {children}
+      <div aria-hidden="true" className="mb-3" />
       <button onClick={() => window.print()}>Print or save PDF</button>
       <a href="/profile">Back</a>
     </main>
@@ -171,6 +173,21 @@ function Panel({ path }) {
         {date(selected.createdAt)} · {selected._id}
         <br />
       </Print>
+    );
+  if (path === "/transactions")
+    return (
+      <>
+        <Navbar />
+        <main className="pt-24 px-4 mx-auto max-w-5xl">
+          <a href="/profile">My profile</a>
+          <h1 className="font-bold text-2xl my-4">Transactions and invoices</h1>
+          <Payments
+            payments={info.payments}
+            user={user}
+            setSelected={setSelected}
+          />
+        </main>
+      </>
     );
   if (admin) return <Admin {...data} error={error} send={send} />;
   if (!id)

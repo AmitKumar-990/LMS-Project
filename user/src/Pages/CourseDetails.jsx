@@ -105,6 +105,9 @@ export default function CourseDetails() {
                 />
 
                 <div className="flex-1">
+                  <div className="sr-only" role="status">
+                    Course loaded
+                  </div>
                   <nav aria-label="Breadcrumb">
                     <a href="/ExploreCourses">Courses</a> / {course.category}
                   </nav>

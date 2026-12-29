@@ -1,3 +1,5 @@
+import { contract } from "./services/openapi.js";
+import { report } from "./services/alerts.js";
 import learningRoutes from "./routes/learning.js";
 import { safety, limit } from "./middleware/safety.js";
 import "dotenv/config";
@@ -38,6 +40,7 @@ app.post(
 app.use(express.json({ limit: "256kb" }));
 app.use(passport.initialize());
 app.get("/health", (_, res) => res.json({ ok: true }));
+app.get("/openapi.json", (_, res) => res.json(contract()));
 app.use("/api/auth", authRoutes);
 if (process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET)
   app.use("/api", googleRoutes);
@@ -63,15 +66,13 @@ app.use((err, req, res, next) => {
           err.name === "MulterError"
         ? 400
         : err.status || 500;
-  console.error(
-    JSON.stringify({
-      requestId: res.get("X-Request-ID"),
-      method: req.method,
-      status,
-      error: err.name,
-      route: req.route?.path,
-    }),
-  );
+  report({
+    requestId: res.get("X-Request-ID"),
+    method: req.method,
+    status,
+    error: err.name,
+    route: req.route?.path,
+  });
   res.status(status).json({
     message:
       status >= 500

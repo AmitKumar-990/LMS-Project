@@ -151,6 +151,13 @@ export async function updateCourse(req, res) {
         "Instructor approval required",
       );
     }
+    if (req.body.status === "pending")
+      check(
+        c.chapters.length &&
+          (process.env.REQUIRE_APPROVAL !== "true" || req.user.approved),
+        403,
+        "Add a lesson and get instructor approval first",
+      );
     c.status =
       process.env.REQUIRE_COURSE_REVIEW === "true" &&
       req.body.status === "published" &&

@@ -1,3 +1,4 @@
+import { notify } from "../services/notify.js";
 import { paymentStages } from "../services/paymentAmounts.js";
 import { Router } from "express";
 import { Entry } from "../models/Entry.js";
@@ -230,7 +231,15 @@ router.post("/course/:id", async (req, res) => {
       400,
       "Enter a future meeting with a Meet, Jitsi or Zoom link",
     );
-  if (kind === "question") check(valid(JSON.parse(text)));
+  if (kind === "question") {
+    let q;
+    try {
+      q = JSON.parse(text);
+    } catch {
+      check(false);
+    }
+    check(q && valid(q));
+  }
   if (kind === "submission" || kind === "feedback")
     check(
       await Entry.exists({
@@ -253,5 +262,7 @@ router.post("/course/:id", async (req, res) => {
       due,
     }),
   );
+  if (["announcement", "assignment", "live"].includes(kind))
+    notify(course).catch(() => console.error("Notifications unavailable"));
 });
 export default router;

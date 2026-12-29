@@ -88,16 +88,17 @@ test(
       201,
     );
     const id = c._id;
-    await call("workspace/admin", s, null, "GET", 403);
-    await call("workspace/admin", i, null, "GET", 403);
+    await call("workspace/admin", s, undefined, "GET", 403);
+    await call("workspace/admin", i, undefined, "GET", 403);
     await call("course/update/" + id, s, { title: "Blocked" }, "PUT", 403);
-    await call("workspace/course/" + id, s, null, "GET", 403);
-    await call("analytics/instructor", null, null, "GET", 401);
+    await call("workspace/course/" + id, s, undefined, "GET", 403);
+    await call("analytics/instructor", null, undefined, "GET", 401);
     const { reserve, release } = await import("../services/reserve.js");
     const key = await reserve(student._id, [id]);
     await assert.rejects(reserve(student._id, [id]), { status: 409 });
     await release(key);
     assert.equal((await call("course/all")).total, 0);
+    await call("course/update/" + id, i, { status: "published" }, "PUT", 400);
     const lesson = await call(
       "chapter/create",
       i,
@@ -111,6 +112,14 @@ test(
       { description: "Introduction" },
       "PUT",
     );
+    process.env.REQUIRE_COURSE_REVIEW = "true";
+    assert.equal(
+      (await call("course/update/" + id, i, { status: "published" }, "PUT"))
+        .status,
+      "pending",
+    );
+    await call("course/" + id, null, undefined, "GET", 404);
+    delete process.env.REQUIRE_COURSE_REVIEW;
     await call("course/update/" + id, i, { status: "published" }, "PUT");
     assert.equal((await call("course/all?q=Math")).total, 1);
     assert.equal(

@@ -207,7 +207,13 @@ export default function Profile({
                   <article key={n._id}>
                     <div>
                       <b>{n.course?.title}</b>
-                      <p>{n.text}</p>
+                      {n.kind === "live" ? (
+                        <a target="_blank" rel="noreferrer" href={n.text}>
+                          Join class · {new Date(n.due).toLocaleString()}
+                        </a>
+                      ) : (
+                        <p>{n.text}</p>
+                      )}
                     </div>
                     <small>{date(n.due || n.createdAt)}</small>
                   </article>
@@ -239,6 +245,9 @@ export default function Profile({
                 ))}
               </section>
               <Billing />
+              <Link className="text-blue-700" to="/transactions">
+                Transactions and invoices →
+              </Link>
               <Payments
                 user={user}
                 payments={info.payments}

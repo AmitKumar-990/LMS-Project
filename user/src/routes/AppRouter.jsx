@@ -169,6 +169,7 @@ export default function AppRouter() {
       />
       {[
         "/profile",
+        "/transactions",
 
         "/course/:id/reviews",
         "/course/:id/community",
