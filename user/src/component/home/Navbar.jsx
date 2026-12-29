@@ -14,7 +14,6 @@ export default function Navbar() {
   const profileRef = useRef(null);
 
   const user = JSON.parse(localStorage.getItem("user"));
-  const [hindi, setHindi] = useState(localStorage.language === "hi");
 
   // ✅ Active link style
   const isActive = (path) =>
@@ -66,15 +65,15 @@ export default function Navbar() {
         {/* DESKTOP MENU */}
         <div className="hidden lg:flex items-center gap-6 text-gray-700 font-medium">
           <Link to="/" className={isActive("/")}>
-            {hindi ? "होम" : "Home"}
+            Home
           </Link>
 
           <Link to="/ExploreCourses" className={isActive("/ExploreCourses")}>
-            {hindi ? "कोर्स खोजें" : "Explore Courses"}
+            Explore Courses
           </Link>
 
           <Link to="/my-courses" className={isActive("/my-courses")}>
-            {hindi ? "मेरी पढ़ाई" : "My Learning"}
+            My Learning
           </Link>
 
           {user?.role === "admin" && (
@@ -82,15 +81,7 @@ export default function Navbar() {
               Admin
             </Link>
           )}
-          <button
-            aria-label="Switch navigation language"
-            onClick={() => {
-              localStorage.language = hindi ? "en" : "hi";
-              setHindi(!hindi);
-            }}
-          >
-            {hindi ? "EN" : "हिं"}
-          </button>
+
           <button
             aria-label="Toggle dark mode"
             onClick={() => {
@@ -105,7 +96,7 @@ export default function Navbar() {
           </button>
           <Link to="/cart">Cart</Link>
           <Link to="/my-wishlist" className={isActive("/my-wishlist")}>
-            {hindi ? "पसंदीदा" : "Wishlist"}
+            Wishlist
           </Link>
           <div className="relative" ref={profileRef}>
             <button
@@ -140,14 +131,14 @@ export default function Navbar() {
                   onClick={() => navigate("/my-wishlist")}
                   className="w-full text-left px-4 py-2 hover:bg-gray-100"
                 >
-                  {hindi ? "पसंदीदा" : "Wishlist"}
+                  Wishlist
                 </button>
 
                 <button
                   onClick={() => navigate("/my-courses")}
                   className="w-full text-left px-4 py-2 hover:bg-gray-100"
                 >
-                  {hindi ? "मेरी पढ़ाई" : "My Learning"}
+                  My Learning
                 </button>
 
                 <button
@@ -176,24 +167,16 @@ export default function Navbar() {
       {openMenu && (
         <div className="lg:hidden max-h-[75dvh] overflow-y-auto bg-white shadow-lg py-6 px-6 flex flex-col gap-5 text-gray-700 font-medium animate-fadeIn">
           <Link to="/" onClick={() => setOpenMenu(false)}>
-            {hindi ? "होम" : "Home"}
+            Home
           </Link>
           <Link to="/ExploreCourses" onClick={() => setOpenMenu(false)}>
-            {hindi ? "कोर्स खोजें" : "Explore Courses"}
+            Explore Courses
           </Link>
           <Link to="/my-courses" onClick={() => setOpenMenu(false)}>
-            {hindi ? "मेरी पढ़ाई" : "My Learning"}
+            My Learning
           </Link>
           {user?.role === "admin" && <Link to="/admin">Administration</Link>}
-          <button
-            aria-label="Switch navigation language"
-            onClick={() => {
-              localStorage.language = hindi ? "en" : "hi";
-              setHindi(!hindi);
-            }}
-          >
-            {hindi ? "EN" : "हिं"}
-          </button>
+
           <button
             aria-label="Toggle dark mode"
             onClick={() => {

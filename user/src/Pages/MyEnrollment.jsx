@@ -107,7 +107,14 @@ export default function MyEnrollments() {
                       {item.course.title} · {item.progress}%
                     </h3>
 
-                    {/* CTA */}
+                    {item.award?.code && (
+                      <a
+                        className="text-blue-700 font-medium py-3"
+                        href={"/verify/" + item.award.code}
+                      >
+                        View certificate →
+                      </a>
+                    )}
                     <button
                       onClick={() =>
                         navigate(`/course/${item.course._id}/content`)

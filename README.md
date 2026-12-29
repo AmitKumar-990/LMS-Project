@@ -78,7 +78,7 @@ Open [Get-Skillz](http://localhost:5173/) and [register an account](http://local
 3. In **My Courses**, open **Manage Course → Chapters**. Add a lesson and optionally attach a video, PDF or transcript. Enable **Free preview** only for material visitors may see before enrollment.
 4. In **Settings**, open **Students & assignments** and add a multiple-choice question. A teacher-authored question bank lets you test grading without a Gemini key.
 5. Set **Visibility** to **Published** and save. The catalog lists published courses with at least one lesson. Archiving hides a course from new students while preserving existing access.
-6. Sign in as a student in another browser profile. Find the course, enroll, mark each lesson complete, and submit the final assessment. After passing, open **Profile → Assessment history** to print or save the certificate.
+6. Sign in as a student, enroll and mark each lesson complete. Open **My Learning → View certificate** or **Profile → Certificates** to print or save a verified PDF. The final assessment is optional.
 
 ### How the numbers work
 

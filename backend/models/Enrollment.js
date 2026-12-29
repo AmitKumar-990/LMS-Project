@@ -16,6 +16,13 @@ const EnrollmentSchema = new mongoose.Schema({
   positions: { type: Map, of: Number },
   days: [String],
   completedAt: Date,
+  award: {
+    code: { type: String, unique: true, sparse: true },
+    student: String,
+    title: String,
+    instructor: String,
+    issued: Date,
+  },
   revoked: Boolean,
   createdAt: { type: Date, default: Date.now },
 });

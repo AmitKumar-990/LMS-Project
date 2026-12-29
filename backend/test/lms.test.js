@@ -132,6 +132,7 @@ test(
       "Introduction",
     );
     const path = "enrollments/progress/" + id;
+    assert.deepEqual((await call("workspace", s)).certificates, []);
     await call(
       path,
       s,
@@ -139,6 +140,18 @@ test(
       "PUT",
     );
     assert.equal((await call(path, s)).progress, 100);
+    const award = (await call(path, s)).award;
+    assert.equal(award.student, "student");
+    assert.equal(award.instructor, "instructor");
+    assert.equal(award.title, "Math");
+    assert.equal(award.issued, (await call(path, s)).completedAt);
+    assert.deepEqual(
+      (await call(path, s, { chapter: lesson._id, complete: true }, "PUT"))
+        .award,
+      award,
+    );
+    assert.deepEqual(await call("learning/verify/" + award.code), award);
+    assert.equal((await call("enrollments/my", s))[0].award.code, award.code);
     assert.equal((await call("enrollments/my", s))[0].progress, 100);
     await call("reviews/add", s, { courseId: id, rating: 5, review: "Great" });
     await call("wishlist/toggle", s, { courseId: id });
@@ -181,7 +194,7 @@ test(
       true,
     );
     assert.equal((await call("workspace", s)).tests[0].passed, true);
-    const cert = (await call("workspace", s)).tests[0].certificate;
+    const cert = (await call("workspace", s)).certificates[0].code;
     assert.ok(cert);
     assert.equal((await call("learning/verify/" + cert)).title, "Math");
     assert.equal((await call("learning/discover", s)).streak, 1);

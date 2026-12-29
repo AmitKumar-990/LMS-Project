@@ -68,6 +68,7 @@ export default function CoursePlayer() {
       if (complete) setProgress(data.progress);
       setSaved((old) => ({
         ...old,
+        award: data.award || old.award,
         positions: { ...old.positions, [currentChapter._id]: position },
       }));
       setError("");
@@ -212,7 +213,15 @@ export default function CoursePlayer() {
             <p role="status">{error}</p>
           </div>
           {progress === 100 && (
-            <div className="mt-8">
+            <div className="mt-8 flex flex-wrap items-center gap-3">
+              {saved.award?.code && (
+                <a
+                  className="rounded-lg bg-blue-700 text-white px-6 py-3 font-semibold"
+                  href={"/verify/" + saved.award.code}
+                >
+                  View certificate
+                </a>
+              )}
               <button
                 onClick={() => navigate(`/course/${id}/start-test`)}
                 className="px-6 py-3 bg-purple-600 text-white rounded-lg shadow hover:bg-purple-700 transition text-lg font-semibold"
@@ -221,8 +230,8 @@ export default function CoursePlayer() {
               </button>
 
               <p className="text-sm text-gray-500 mt-2">
-                Complete this test to receive your certificate on the basis of
-                your performance.
+                Your course is complete. Take the optional assessment to check
+                your knowledge.
               </p>
             </div>
           )}

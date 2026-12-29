@@ -1,3 +1,4 @@
+import { issueCompletion } from "../services/certificate.js";
 import { notify } from "../services/notify.js";
 import { paymentStages } from "../services/paymentAmounts.js";
 import { Router } from "express";
@@ -62,7 +63,28 @@ router.get("/", async (req, res) => {
   })
     .sort("-createdAt")
     .populate("course", "title");
-  res.json({ tests, payments, notifications });
+  const completed = await Enrollment.find({
+    studentId: author,
+    completedAt: { $ne: null },
+    revoked: { $ne: true },
+  })
+    .populate("courseId", "title instructor")
+    .sort("-completedAt");
+  const certificates = await Promise.all(
+    completed.map((e) =>
+      e.award?.code
+        ? e.award
+        : e.courseId
+          ? issueCompletion(e, e.courseId, req.user)
+          : null,
+    ),
+  );
+  res.json({
+    tests,
+    payments,
+    notifications,
+    certificates: certificates.filter(Boolean),
+  });
 });
 router.get("/admin", role("admin"), async (req, res) => {
   if (req.query.view) {

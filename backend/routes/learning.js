@@ -10,6 +10,12 @@ import Enrollment from "../models/Enrollment.js";
 const router = Router();
 router.get("/verify/:code", limit(60), async (req, res) => {
   check(/^[a-f0-9-]{36}$/.test(req.params.code), 404);
+  const record = await Enrollment.findOne({
+    "award.code": req.params.code,
+    revoked: { $ne: true },
+  }).select("award");
+  if (record) return res.json(record.award);
+  // Preserve public links from the previous assessment-based system.
   const t = await Test.findOne({
     certificate: req.params.code,
     completed: true,

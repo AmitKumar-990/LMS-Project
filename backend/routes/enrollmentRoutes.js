@@ -1,3 +1,4 @@
+import { issueCompletion } from "../services/certificate.js";
 import { Router } from "express";
 import Enrollment from "../models/Enrollment.js";
 import { active, learning, progress } from "../services/access.js";
@@ -16,13 +17,18 @@ router.get("/my", async (req, res) => {
     revoked: { $ne: true },
   }).populate("courseId");
   res.json(
-    list
-      .filter((e) => e.courseId)
-      .map((e) => ({
-        id: e.id,
-        course: e.courseId,
-        progress: progress(e.courseId, e),
-      })),
+    await Promise.all(
+      list
+        .filter((e) => e.courseId)
+        .map(async (e) => ({
+          award: e.completedAt
+            ? await issueCompletion(e, e.courseId, req.user)
+            : null,
+          id: e.id,
+          course: e.courseId,
+          progress: progress(e.courseId, e),
+        })),
+    ),
   );
 });
 router
@@ -31,6 +37,9 @@ router
     const { course, enrollment } = await learning(req.user.id, req.params.id);
     res.json({
       ...enrollment.toJSON(),
+      award: enrollment.completedAt
+        ? await issueCompletion(enrollment, course, req.user)
+        : null,
       progress: progress(course, enrollment),
     });
   })
@@ -51,11 +60,8 @@ router
       new: true,
     });
     const percent = progress(course, e);
-    if (percent === 100 && !e.completedAt)
-      await Enrollment.updateOne(
-        { _id: e.id, completedAt: null },
-        { completedAt: new Date() },
-      );
-    res.json({ progress: percent });
+    const award =
+      percent === 100 ? await issueCompletion(e, course, req.user) : null;
+    res.json({ progress: percent, award });
   });
 export default router;

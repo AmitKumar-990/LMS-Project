@@ -163,21 +163,7 @@ function Panel({ path }) {
     );
   }
   if (selected)
-    return selected.passed ? (
-      <Print title="Certificate of completion">
-        <h1>{user.name}</h1>Successfully completed{" "}
-        <h2>{selected.courseId?.title}</h2>
-        {date(selected.submittedAt)} · {selected._id}
-        {selected.certificate && (
-          <p>
-            <a href={"/verify/" + selected.certificate}>
-              {location.origin}/verify/{selected.certificate}
-            </a>
-          </p>
-        )}
-        <br />
-      </Print>
-    ) : (
+    return (
       <Print title="Payment receipt">
         <p>
           {user.name} · {user.email}
