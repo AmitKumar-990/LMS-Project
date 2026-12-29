@@ -1,3 +1,4 @@
+import { destination } from "../services/billing.js";
 import { reserve, release } from "../services/reserve.js";
 import User from "../models/User.js";
 import sendEmail from "../utils/mail.js";
@@ -60,6 +61,7 @@ export async function createCheckoutSession(req, res) {
     amount = Math.round((amount * (100 - coupon.percent)) / 100);
   }
   check(amount > 0);
+  const split = destination(course.instructor, amount);
   const key = await reserve(studentId, [courseId]);
   if (await Enrollment.exists(active(studentId, courseId))) {
     await release(key);
@@ -68,6 +70,7 @@ export async function createCheckoutSession(req, res) {
   const session = await stripe.checkout.sessions.create(
     {
       expires_at: Math.floor(Date.now() / 1000) + 1860,
+      ...split,
       mode: "payment",
       payment_method_types: ["card"],
       invoice_creation: { enabled: true },
@@ -76,6 +79,9 @@ export async function createCheckoutSession(req, res) {
         studentId,
         courseId,
         instructorId: String(course.instructor),
+        ...(split.payment_intent_data
+          ? { fee: String(split.payment_intent_data.application_fee_amount) }
+          : {}),
         amount: String(amount),
       },
       line_items: [
@@ -120,6 +126,9 @@ export async function fulfill(session) {
         studentId,
         courseId,
         instructorId,
+        ...(session.metadata.fee != null
+          ? { commissionPaise: Number(session.metadata.fee) }
+          : {}),
         amountUnit: "rupees",
         amount: session.amount_total / 100,
         status: "succeeded",
@@ -145,7 +154,8 @@ export async function stripeWebhook(req, res) {
     return res.sendStatus(400);
   }
   const obj = event.data.object;
-  if (event.type === "checkout.session.completed") await fulfill(obj);
+  if (event.type === "checkout.session.completed" && obj.mode === "payment")
+    await fulfill(obj);
   if (event.type === "charge.refunded") {
     check(typeof obj.payment_intent === "string");
     const rows = await Payment.find({
@@ -199,7 +209,17 @@ export async function invoice(req, res) {
 export async function refund(payment) {
   check(stripe && payment?.status === "succeeded", 409);
   return stripe.refunds.create(
-    { payment_intent: payment.cartIntent || payment.stripePaymentIntentId },
+    {
+      ...(payment.commissionPaise != null
+        ? {
+            reverse_transfer: true,
+            ...(payment.commissionPaise
+              ? { refund_application_fee: true }
+              : {}),
+          }
+        : {}),
+      payment_intent: payment.cartIntent || payment.stripePaymentIntentId,
+    },
     { idempotencyKey: "refund-" + (payment.cartIntent || payment.id) },
   );
 }
@@ -223,6 +243,15 @@ async function checkoutCart(req, res) {
     courses.length === ids.length,
     409,
     "Cart changed. Remove unavailable or duplicate items.",
+  );
+  check(
+    !courses.some(
+      (c) =>
+        destination(c.instructor, Math.round(c.price * 100))
+          .payment_intent_data,
+    ),
+    409,
+    "Connected instructors require individual checkout",
   );
   const items = courses.map((c) => [
     c.id,

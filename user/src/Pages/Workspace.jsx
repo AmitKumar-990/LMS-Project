@@ -215,7 +215,13 @@ function Panel({ path }) {
                 <h2>Student progress</h2>
                 {info.students.map((s, i) => (
                   <p key={i}>
-                    {s.name} · {s.progress}%
+                    {s.name} · {s.progress}% · Joined {date(s.joined)} · Last
+                    study {s.lastActive || "—"} ·{" "}
+                    {s.assessment == null
+                      ? "No assessment"
+                      : s.assessment
+                        ? "Passed"
+                        : "Retry needed"}
                   </p>
                 ))}
               </>

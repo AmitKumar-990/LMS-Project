@@ -1,3 +1,4 @@
+import Billing from "../component/Billing";
 import { createElement } from "react";
 import { Link } from "react-router-dom";
 import {
@@ -237,6 +238,7 @@ export default function Profile({
                   </article>
                 ))}
               </section>
+              <Billing />
               <Payments
                 user={user}
                 payments={info.payments}

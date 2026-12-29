@@ -2,6 +2,7 @@ import mongoose from "mongoose";
 
 const userSchema = new mongoose.Schema(
   {
+    billingCustomer: String,
     version: { type: Number, default: 0 },
     disabled: Boolean,
     approved: Boolean,

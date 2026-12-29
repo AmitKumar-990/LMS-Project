@@ -77,6 +77,9 @@ export default function Payments({ payments, user, setSelected, refund }) {
           </div>
           <div className="amount">
             <b>{inr(p.amount)}</b>
+            {p.commissionPaise != null && (
+              <small>Original commission {inr(p.commissionPaise / 100)}</small>
+            )}
             {p.refunded > 0 && <small>Refunded {inr(p.refunded)}</small>}
           </div>
           {refund ? (

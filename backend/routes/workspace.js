@@ -38,6 +38,7 @@ router.get("/", async (req, res) => {
         studentId: 1,
         courseId: 1,
         invoiceId: 1,
+        commissionPaise: 1,
         cartSize: 1,
         status: 1,
         createdAt: 1,
@@ -184,6 +185,12 @@ router.get("/course/:id", async (req, res) => {
   const entries = await Entry.find(filter)
     .populate("author", "name")
     .sort("-createdAt");
+  const attempts = req.owner
+    ? await Test.find({ courseId: course, completed: true })
+        .select("userId score questions._id passed submittedAt")
+        .sort("-submittedAt")
+        .lean()
+    : [];
   const students = req.owner
     ? (
         await Enrollment.find({
@@ -192,6 +199,10 @@ router.get("/course/:id", async (req, res) => {
         }).populate("studentId", "name")
       ).map((e) => ({
         name: e.studentId?.name,
+        joined: e.createdAt,
+        lastActive: e.days.at(-1),
+        assessment: attempts.find((t) => String(t.userId) === e.studentId?.id)
+          ?.passed,
         progress: progress(req.course, e),
       }))
     : [];

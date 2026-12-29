@@ -1,3 +1,4 @@
+import { billing, member } from "../services/billing.js";
 import { Router } from "express";
 import { GoogleGenerativeAI } from "@google/generative-ai";
 import { check, authMiddleware } from "../middleware/auth.js";
@@ -33,6 +34,8 @@ router.get("/verify/:code", limit(60), async (req, res) => {
   });
 });
 router.use(authMiddleware);
+router.get("/billing", billing);
+router.post("/billing", limit(5), billing);
 router.get("/discover", async (req, res) => {
   const enrolled = await Enrollment.find({
     studentId: req.user.id,
@@ -66,6 +69,11 @@ router.post("/ask/:id", limit(6), async (req, res) => {
     typeof question === "string" && question.trim() && question.length <= 600,
   );
   check(process.env.GEMINI_API_KEY && process.env.ENABLE_TUTOR === "true", 503);
+  check(
+    await member(req.user),
+    403,
+    "Tutor membership required. Visit your profile.",
+  );
   const model = new GoogleGenerativeAI(
     process.env.GEMINI_API_KEY,
   ).getGenerativeModel({
