@@ -1,0 +1,1 @@
+15 2 * * * /bin/sh /opt/lms/ops/backup.sh

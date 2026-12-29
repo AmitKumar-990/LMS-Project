@@ -21,4 +21,5 @@ const EnrollmentSchema = new mongoose.Schema({
 
 EnrollmentSchema.index({ studentId: 1, courseId: 1 }, { unique: true });
 
+EnrollmentSchema.index({ courseId: 1, revoked: 1 });
 export default mongoose.model("Enrollment", EnrollmentSchema);

@@ -1,3 +1,4 @@
+import { safety, limit } from "./middleware/safety.js";
 import "dotenv/config";
 import express from "express";
 
@@ -25,6 +26,8 @@ import { pathToFileURL } from "node:url";
 
 export const app = express();
 app.disable("x-powered-by");
+app.use(safety);
+app.post("/api/auth/{*path}", limit(30, 900000));
 app.use(cors({ origin: process.env.CLIENT_URL || "http://localhost:5173" }));
 app.post(
   "/api/payments/webhook",
@@ -58,15 +61,21 @@ app.use((err, req, res, next) => {
           err.name === "MulterError"
         ? 400
         : err.status || 500;
-  console.error(req.method, req.path, status, err.name);
-  res
-    .status(status)
-    .json({
-      message:
-        status >= 500
-          ? "Service unavailable. Try again later."
-          : err.publicMessage || "Invalid request",
-    });
+  console.error(
+    JSON.stringify({
+      requestId: res.get("X-Request-ID"),
+      method: req.method,
+      status,
+      error: err.name,
+      route: req.route?.path,
+    }),
+  );
+  res.status(status).json({
+    message:
+      status >= 500
+        ? "Service unavailable. Try again later."
+        : err.publicMessage || "Invalid request",
+  });
 });
 if (
   process.argv[1] &&

@@ -51,4 +51,6 @@ const PaymentSchema = new Schema(
   { strict: true },
 );
 
+PaymentSchema.index({ studentId: 1, createdAt: -1 });
+PaymentSchema.index({ instructorId: 1, createdAt: -1 });
 export default mongoose.model("Payment", PaymentSchema);

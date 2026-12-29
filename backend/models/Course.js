@@ -40,4 +40,5 @@ const CourseSchema = new mongoose.Schema(
   { timestamps: true },
 );
 
+CourseSchema.index({ status: 1, category: 1, createdAt: -1 });
 export default mongoose.model("Course", CourseSchema);

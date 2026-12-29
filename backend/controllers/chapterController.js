@@ -2,7 +2,7 @@ import Chapter from "../models/Chapter.js";
 import Course from "../models/Course.js";
 
 // --------------------- CREATE CHAPTER ---------------------
-export const createChapter = async (req, res) => {
+export const createChapter = async (req, res, next) => {
   try {
     const { courseId, title, description } = req.body;
 
@@ -25,12 +25,12 @@ export const createChapter = async (req, res) => {
 
     res.status(201).json(chapter);
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    next(err);
   }
 };
 
 // --------------------- UPDATE CHAPTER ---------------------
-export const updateChapter = async (req, res) => {
+export const updateChapter = async (req, res, next) => {
   try {
     const chapter = await Chapter.findById(req.params.id).populate({
       path: "courseId",
@@ -65,9 +65,18 @@ export const updateChapter = async (req, res) => {
         if (
           ["pdfUrl", "videoUrl"].includes(key) &&
           value &&
-          !String(value)
-            .split(":")[2]
-            ?.startsWith("lms/" + req.user.id + "/")
+          !(
+            typeof value === "string" &&
+            value.startsWith(
+              "asset:" +
+                (key === "videoUrl" ? "video" : "image") +
+                ":lms/" +
+                req.user.id +
+                "/",
+            ) &&
+            /^[a-zA-Z0-9_-]+:[a-zA-Z0-9]+$/.test(value.split("/").at(-1)) &&
+            value.split("/").length === 3
+          )
         )
           return res.sendStatus(400);
         chapter[key] = value;
@@ -76,12 +85,12 @@ export const updateChapter = async (req, res) => {
     await chapter.save();
     res.json(chapter);
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    next(err);
   }
 };
 
 // --------------------- DELETE CHAPTER ---------------------
-export const deleteChapter = async (req, res) => {
+export const deleteChapter = async (req, res, next) => {
   try {
     const chapter = await Chapter.findById(req.params.id).populate({
       path: "courseId",
@@ -105,6 +114,6 @@ export const deleteChapter = async (req, res) => {
 
     res.json({ message: "Chapter deleted" });
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    next(err);
   }
 };
