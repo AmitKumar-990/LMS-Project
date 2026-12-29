@@ -14,6 +14,8 @@ export const registerUser = async (req, res) => {
       password.length < 8 ||
       Buffer.byteLength(password) > 72 ||
       typeof email !== "string" ||
+      !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) ||
+      typeof name !== "string" ||
       !name?.trim()
     )
       return res
@@ -44,11 +46,12 @@ export const loginUser = async (req, res) => {
     const user = await User.findOne({ email: String(email) }).select(
       "+password +avatar",
     );
-    if (!user) return res.status(404).json({ message: "User not found" });
+    if (!user || typeof password !== "string")
+      return res.status(401).json({ message: "Invalid email or password" });
 
     const isMatch = await bcrypt.compare(password, user.password);
     if (!isMatch)
-      return res.status(401).json({ message: "Incorrect password" });
+      return res.status(401).json({ message: "Invalid email or password" });
 
     if (user.disabled) return res.sendStatus(403);
     res.json({ token: issue(user), user: profile(user) });
@@ -60,9 +63,10 @@ export const loginUser = async (req, res) => {
 export const forgotPassword = async (req, res) => {
   try {
     const { email } = req.body;
+    if (typeof email !== "string") return res.sendStatus(400);
     const user = await User.findOne({ email });
 
-    if (!user) return res.status(404).json({ message: "Email not registered" });
+    if (!user) return res.json({ message: "If registered, check your inbox." });
 
     const resetToken = crypto.randomBytes(32).toString("hex");
 
@@ -82,7 +86,7 @@ export const forgotPassword = async (req, res) => {
        <a href="${resetLink}">${resetLink}</a>`,
     );
 
-    res.json({ message: "Reset link sent to email" });
+    res.json({ message: "If registered, check your inbox." });
   } catch (err) {
     res.status(500).json({ message: "Unable to process request" });
   }

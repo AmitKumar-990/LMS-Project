@@ -65,6 +65,45 @@ router.get("/", async (req, res) => {
   res.json({ tests, payments, notifications });
 });
 router.get("/admin", role("admin"), async (req, res) => {
+  if (req.query.view) {
+    const options = {
+      accounts: [
+        User,
+        "name email role approved disabled",
+        ["email", "name", "role"],
+      ],
+      courses: [
+        Course,
+        "title status category",
+        ["title", "status", "category"],
+      ],
+      reviews: [Review, "", ["review"]],
+      activity: [Entry, "", ["text", "kind"], ["audit", "report"]],
+      publishing: [Entry, "", ["text", "kind"], ["category", "setting"]],
+    };
+    check(Object.hasOwn(options, req.query.view));
+    const [model, select, fields, kinds] = options[req.query.view];
+    const filter = kinds ? { kind: { $in: kinds } } : {};
+    const q = String(req.query.q || "")
+      .trim()
+      .slice(0, 100);
+    if (q) {
+      const search = new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i");
+      filter.$or = fields.map((k) => ({ [k]: search }));
+    }
+    const page = Math.max(1, Math.min(parseInt(req.query.page) || 1, 100000));
+    const [rows, total] = await Promise.all([
+      model
+        .find(filter)
+        .select(select)
+        .sort("-_id")
+        .skip((page - 1) * 25)
+        .limit(25)
+        .lean(),
+      model.countDocuments(filter),
+    ]);
+    return res.json({ rows, total });
+  }
   const users = await User.find().select("name email role approved disabled");
   const courses = await Course.find().select("title status category");
   const reviews = await Review.find();

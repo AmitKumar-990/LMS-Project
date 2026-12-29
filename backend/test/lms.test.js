@@ -348,5 +348,13 @@ test(
     assert.equal((await call("analytics/instructor", i)).totalEarnings, 51140);
     await User.findByIdAndUpdate(student._id, { role: "admin" });
     assert.equal((await call("workspace/admin", s)).users.length, 2);
+    assert.equal(
+      (await call("workspace/admin?view=accounts&q=instructor", s)).total,
+      1,
+    );
+    assert.equal(
+      (await call("workspace/admin?view=courses&page=2", s)).rows.length,
+      0,
+    );
   },
 );

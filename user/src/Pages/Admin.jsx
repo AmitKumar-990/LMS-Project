@@ -1,4 +1,5 @@
-import { useState } from "react";
+import api from "../axiosInstance";
+import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import Navbar from "../component/home/Navbar";
 import Payments from "../component/Payments";
@@ -22,7 +23,7 @@ function Row({ title, detail, children }) {
     </div>
   );
 }
-export default function Admin({ user, extra, info, error, send }) {
+export default function Admin({ user, info, error, send }) {
   const [params, setParams] = useSearchParams();
   const tab =
     tabs.find((t) => t.toLowerCase() === params.get("view")) || tabs[0];
@@ -57,33 +58,32 @@ export default function Admin({ user, extra, info, error, send }) {
       </form>
     );
   }
-  const lists = {
-    Accounts: extra.users,
-    Courses: extra.courses,
-    Reviews: extra.reviews,
-    Publishing: extra.activity.filter((x) =>
-      ["category", "setting"].includes(x.kind),
-    ),
-    Activity: extra.activity.filter((x) =>
-      ["report", "audit"].includes(x.kind),
-    ),
-  };
-  const rows = lists[tab]?.filter((x) =>
-    [
-      x.name,
-      x.email,
-      x.title,
-      x.role,
-      x.review,
-      x.kind,
-      x.text,
-      x.category,
-      x.status,
-    ]
-      .join(" ")
-      .toLowerCase()
-      .includes(query.trim().toLowerCase()),
-  );
+
+  const [page, turn] = useState(1);
+  const [result, replace] = useState(null);
+  useEffect(() => {
+    if (tab === "Payments") return;
+    let active = true;
+    const timer = setTimeout(
+      () =>
+        api
+          .get("/workspace/admin", {
+            params: { view: tab.toLowerCase(), q: query, page },
+          })
+          .then((r) => {
+            if (active) replace(r.data);
+          })
+          .catch(() => {
+            if (active) replace(false);
+          }),
+      150,
+    );
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [page, tab, query]);
+  const rows = result?.rows || [];
   return (
     <div className="min-h-screen bg-slate-50">
       <Navbar />
@@ -110,6 +110,8 @@ export default function Admin({ user, extra, info, error, send }) {
               key={t}
               aria-pressed={tab === t}
               onClick={() => {
+                replace(null);
+                turn(1);
                 setQuery("");
                 setParams({ view: t.toLowerCase() });
               }}
@@ -146,14 +148,18 @@ export default function Admin({ user, extra, info, error, send }) {
           <section className="panel" key={tab}>
             <div className="admin-heading">
               <h2>
-                {tab} <span className="badge">{rows.length}</span>
+                {tab} <span className="badge">{result?.total ?? "…"}</span>
               </h2>
               <input
                 type="search"
                 aria-label={"Search " + tab}
                 placeholder={"Search " + tab.toLowerCase()}
                 value={query}
-                onChange={(e) => setQuery(e.target.value)}
+                onChange={(e) => {
+                  turn(1);
+                  replace(null);
+                  setQuery(e.target.value);
+                }}
               />
             </div>
             {tab === "Publishing" && (
@@ -162,10 +168,16 @@ export default function Admin({ user, extra, info, error, send }) {
                 {entry("setting", "Platform notice", "Post notice")}
               </div>
             )}
-            {!rows.length && (
-              <p className="py-8 text-center">
-                {query ? "No matching results." : "No entries yet."}
-              </p>
+            {result === null ? (
+              <p role="status">Loading…</p>
+            ) : result === false ? (
+              <p role="alert">Unable to load this section.</p>
+            ) : (
+              !rows.length && (
+                <p className="py-8 text-center">
+                  {query ? "No matching results." : "No entries yet."}
+                </p>
+              )
             )}
             {rows.map((x) => {
               if (tab === "Accounts")
@@ -256,6 +268,29 @@ export default function Admin({ user, extra, info, error, send }) {
                 </Row>
               );
             })}
+            {(page > 1 || result?.total > 25) && (
+              <div className="actions mt-4">
+                <button
+                  disabled={page === 1}
+                  onClick={() => {
+                    replace(null);
+                    turn(page - 1);
+                  }}
+                >
+                  Previous
+                </button>
+                <span>Page {page}</span>
+                <button
+                  disabled={!result || page * 25 >= result.total}
+                  onClick={() => {
+                    replace(null);
+                    turn(page + 1);
+                  }}
+                >
+                  Next
+                </button>
+              </div>
+            )}
           </section>
         )}
       </main>

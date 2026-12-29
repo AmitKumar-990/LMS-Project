@@ -12,7 +12,6 @@ function Print({ title, children }) {
     <main className="tools p-12 text-center max-w-3xl mx-auto">
       <h1>GetSkillz · {title}</h1>
       {children}
-      <div aria-hidden="true" className="mb-3" />
       <button onClick={() => window.print()}>Print or save PDF</button>
       <a href="/profile">Back</a>
     </main>
@@ -38,7 +37,7 @@ function Panel({ path }) {
     Promise.all([
       api.get("/auth/me"),
       api.get(url),
-      admin ? api.get("/workspace/admin") : api.get("/workspace/settings"),
+      admin ? Promise.resolve({ data: null }) : api.get("/workspace/settings"),
       id ? api.get("/course/" + id) : null,
     ])
       .then(([u, d, a, c]) =>
@@ -59,6 +58,12 @@ function Panel({ path }) {
       </main>
     );
   const { user, info, extra, course } = data;
+  if (admin && user.role !== "admin")
+    return (
+      <main className="p-12">
+        Administrator access required. <a href="/profile">Profile</a>
+      </main>
+    );
   const owner = course?.instructor?._id === user._id;
   async function send(endpoint, body, method = "post") {
     try {
