@@ -112,8 +112,11 @@ export default function CoursePlayer() {
                         })
                       ).data.answer,
                     );
-                  } catch {
-                    setAnswer("Tutor unavailable. Try again later.");
+                  } catch (err) {
+                    setAnswer(
+                      err.response?.data?.message ||
+                        "Tutor unavailable. Try again later.",
+                    );
                   }
                 }}
               >

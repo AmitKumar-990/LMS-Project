@@ -88,6 +88,15 @@ test(
       201,
     );
     const id = c._id;
+    await call("workspace/admin", s, null, "GET", 403);
+    await call("workspace/admin", i, null, "GET", 403);
+    await call("course/update/" + id, s, { title: "Blocked" }, "PUT", 403);
+    await call("workspace/course/" + id, s, null, "GET", 403);
+    await call("analytics/instructor", null, null, "GET", 401);
+    const { reserve, release } = await import("../services/reserve.js");
+    const key = await reserve(student._id, [id]);
+    await assert.rejects(reserve(student._id, [id]), { status: 409 });
+    await release(key);
     assert.equal((await call("course/all")).total, 0);
     const lesson = await call(
       "chapter/create",
@@ -163,6 +172,30 @@ test(
       true,
     );
     assert.equal((await call("workspace", s)).tests[0].passed, true);
+    const cert = (await call("workspace", s)).tests[0].certificate;
+    assert.ok(cert);
+    assert.equal((await call("learning/verify/" + cert)).title, "Math");
+    assert.equal((await call("learning/discover", s)).streak, 1);
+    await call(
+      hub,
+      s,
+      {
+        kind: "live",
+        text: "https://meet.jit.si/class",
+        due: new Date(Date.now() + 60000),
+      },
+      "POST",
+      400,
+    );
+    await call(hub, i, {
+      kind: "live",
+      text: "https://meet.jit.si/class",
+      due: new Date(Date.now() + 60000),
+    });
+    assert.equal(
+      (await call("analytics/instructor?days=30", i)).days.length,
+      30,
+    );
     const paid = await call(
       "course/create",
       i,
@@ -277,6 +310,32 @@ test(
       amount: 49900,
       amount_refunded: 49900,
     });
+    assert.equal((await call("analytics/instructor", i)).totalEarnings, 51140);
+    const cartIds = [
+      new mongoose.Types.ObjectId(),
+      new mongoose.Types.ObjectId(),
+    ];
+    const bundle = {
+      ...session,
+      id: "cs_cart",
+      payment_intent: "pi_cart",
+      metadata: {
+        studentId: student._id,
+        key: "test",
+        item0: [cartIds[0], teacher._id, 4000].join(":"),
+        item1: [cartIds[1], teacher._id, 6000].join(":"),
+      },
+    };
+    for (let n = 0; n < 2; n++)
+      await webhook("checkout.session.completed", bundle);
+    assert.equal(await Payment.countDocuments({ cartIntent: "pi_cart" }), 2);
+    assert.equal((await call("payments/status/cs_cart", s)).ready, true);
+    await webhook("charge.refunded", {
+      payment_intent: "pi_cart",
+      amount: 10000,
+      amount_refunded: 10000,
+    });
+    assert.equal((await call("payments/status/cs_cart", s)).ready, false);
     assert.equal((await call("analytics/instructor", i)).totalEarnings, 51140);
     await User.findByIdAndUpdate(student._id, { role: "admin" });
     assert.equal((await call("workspace/admin", s)).users.length, 2);
