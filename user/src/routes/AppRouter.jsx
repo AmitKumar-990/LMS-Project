@@ -1,4 +1,5 @@
 import { lazy } from "react";
+const Cart = lazy(() => import("../Pages/Cart"));
 const Verify = lazy(() => import("../Pages/Verify"));
 const Wishlist = lazy(() => import("../Pages/Wishlist"));
 const Workspace = lazy(() => import("../Pages/Workspace"));
@@ -38,6 +39,14 @@ import InstructorRoute from "./InstructorRoute";
 export default function AppRouter() {
   return (
     <Routes>
+      <Route
+        path="/cart"
+        element={
+          <ProtectedRoute>
+            <Cart />
+          </ProtectedRoute>
+        }
+      />
       <Route path="/verify/:code" element={<Verify />} />
       <Route
         path="/my-wishlist"

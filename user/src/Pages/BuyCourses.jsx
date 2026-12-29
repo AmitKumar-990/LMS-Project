@@ -1,3 +1,4 @@
+import { cartKey, items } from "../cart";
 import { useParams } from "react-router-dom";
 import { useEffect, useState } from "react";
 import Swal from "sweetalert2";
@@ -107,6 +108,19 @@ export default function BuyCourse() {
                 value={coupon}
                 onChange={(e) => setCoupon(e.target.value)}
               />
+            )}
+            {course.price > 0 && (
+              <button
+                className="block mt-4 text-blue-700"
+                onClick={() => {
+                  const ids = [...new Set([...items(), courseId])];
+                  if (ids.length > 8) return Swal.fire("Your cart is full");
+                  localStorage.setItem(cartKey(), JSON.stringify(ids));
+                  location.assign("/cart");
+                }}
+              >
+                Add to cart
+              </button>
             )}
             <button
               onClick={handleCheckout}

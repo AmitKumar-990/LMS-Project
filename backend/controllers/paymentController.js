@@ -33,6 +33,8 @@ async function grant(studentId, courseId) {
   }
 }
 export async function createCheckoutSession(req, res) {
+  if (req.body.courseIds) return checkoutCart(req, res);
+  check(typeof req.body.courseId === "string");
   const course = await Course.findOne({ ...catalog, _id: req.body.courseId });
   check(course, 404);
   const studentId = req.user.id,
@@ -96,6 +98,7 @@ export async function createCheckoutSession(req, res) {
   res.json({ url: session.url });
 }
 export async function fulfill(session) {
+  if (session.metadata?.item0) return fulfillCart(session);
   const { studentId, courseId, instructorId, amount } = session.metadata || {};
   check(
     studentId &&
@@ -144,29 +147,41 @@ export async function stripeWebhook(req, res) {
   const obj = event.data.object;
   if (event.type === "checkout.session.completed") await fulfill(obj);
   if (event.type === "charge.refunded") {
-    const p = await Payment.findOneAndUpdate(
-      { stripePaymentIntentId: obj.payment_intent },
-      { $max: { refunded: obj.amount_refunded / 100 } },
-      { new: true },
-    );
-    check(p, 503);
-    if (
-      obj.refunded === true ||
-      (Number.isInteger(obj.amount) && obj.amount_refunded >= obj.amount) ||
-      (obj.amount == null && p.sessionId && p.refunded >= p.amount)
-    ) {
-      await Payment.updateOne({ _id: p.id }, { status: "refunded" });
+    check(typeof obj.payment_intent === "string");
+    const rows = await Payment.find({
+      $or: [
+        { stripePaymentIntentId: obj.payment_intent },
+        { cartIntent: obj.payment_intent },
+      ],
+    }).sort("courseId");
+    check(rows.length && rows.length === (rows[0].cartSize || 1), 503);
+    let left = obj.amount_refunded;
+    for (const p of rows) {
+      const gross = p.cartIntent ? Math.round(p.amount * 100) : obj.amount;
+      const returned = p.cartIntent ? Math.min(left, gross) : left;
+      left -= returned;
+      await Payment.updateOne(
+        { _id: p.id },
+        { $max: { refunded: returned / 100 } },
+      );
       if (
-        !(await Payment.exists({
-          courseId: p.courseId,
-          studentId: p.studentId,
-          status: "succeeded",
-        }))
-      )
-        await Enrollment.updateOne(
-          { courseId: p.courseId, studentId: p.studentId },
-          { revoked: true },
-        );
+        obj.refunded === true ||
+        returned >= gross ||
+        (gross == null && p.sessionId && returned >= p.amount * 100)
+      ) {
+        await Payment.updateOne({ _id: p.id }, { status: "refunded" });
+        if (
+          !(await Payment.exists({
+            courseId: p.courseId,
+            studentId: p.studentId,
+            status: "succeeded",
+          }))
+        )
+          await Enrollment.updateOne(
+            { courseId: p.courseId, studentId: p.studentId },
+            { revoked: true },
+          );
+      }
     }
   }
   res.sendStatus(200);
@@ -184,7 +199,110 @@ export async function invoice(req, res) {
 export async function refund(payment) {
   check(stripe && payment?.status === "succeeded", 409);
   return stripe.refunds.create(
-    { payment_intent: payment.stripePaymentIntentId },
-    { idempotencyKey: "refund-" + payment.id },
+    { payment_intent: payment.cartIntent || payment.stripePaymentIntentId },
+    { idempotencyKey: "refund-" + (payment.cartIntent || payment.id) },
   );
+}
+
+async function checkoutCart(req, res) {
+  const ids = req.body.courseIds,
+    studentId = req.user.id;
+  check(
+    Array.isArray(ids) &&
+      ids.length >= 2 &&
+      ids.length <= 8 &&
+      ids.every((id) => typeof id === "string" && /^[a-f0-9]{24}$/.test(id)),
+  );
+  check(stripe, 503);
+  const courses = await Course.find({
+    ...catalog,
+    _id: { $in: ids },
+    price: { $gt: 0 },
+  }).sort("_id");
+  check(
+    courses.length === ids.length,
+    409,
+    "Cart changed. Remove unavailable or duplicate items.",
+  );
+  const items = courses.map((c) => [
+    c.id,
+    String(c.instructor),
+    Math.round(c.price * 100),
+  ]);
+  const key = await reserve(studentId, ids);
+  if (await Enrollment.exists(active(studentId, { $in: ids }))) {
+    await release(key);
+    check(false, 409, "Remove enrolled courses first");
+  }
+  const session = await stripe.checkout.sessions.create(
+    {
+      mode: "payment",
+      payment_method_types: ["card"],
+      invoice_creation: { enabled: true },
+      expires_at: Math.floor(Date.now() / 1000) + 1860,
+      metadata: {
+        key,
+        studentId,
+        ...Object.fromEntries(
+          items.map((item, i) => ["item" + i, item.join(":")]),
+        ),
+      },
+      line_items: courses.map((c, i) => ({
+        quantity: 1,
+        price_data: {
+          currency: "inr",
+          unit_amount: items[i][2],
+          product_data: { name: c.title },
+        },
+      })),
+      success_url:
+        process.env.CLIENT_URL +
+        "/payment-success?session={CHECKOUT_SESSION_ID}",
+      cancel_url: process.env.CLIENT_URL + "/cart",
+    },
+    { idempotencyKey: key },
+  );
+  res.json({ url: session.url });
+}
+async function fulfillCart(session) {
+  const { studentId, key } = session.metadata;
+  const items = Object.entries(session.metadata)
+    .filter(([k]) => /^item[0-7]$/.test(k))
+    .sort()
+    .map(([, v]) => v.split(":"));
+  check(
+    session.mode === "payment" &&
+      session.payment_status === "paid" &&
+      session.currency === "inr" &&
+      session.payment_intent &&
+      studentId &&
+      key &&
+      items.length >= 2 &&
+      items.every(
+        ([c, i, a]) => c && i && Number.isSafeInteger(+a) && +a > 0,
+      ) &&
+      items.reduce((n, x) => n + Number(x[2]), 0) === session.amount_total,
+  );
+  for (const [courseId, instructorId, amount] of items) {
+    const payment = await Payment.findOneAndUpdate(
+      { stripePaymentIntentId: session.payment_intent + ":" + courseId },
+      {
+        $setOnInsert: {
+          studentId,
+          courseId,
+          instructorId,
+          cartIntent: session.payment_intent,
+          cartSize: items.length,
+          amountUnit: "rupees",
+          amount: Number(amount) / 100,
+          status: "succeeded",
+          invoiceId: session.invoice,
+          sessionId: session.id,
+        },
+      },
+      { upsert: true, new: true },
+    );
+    if (payment.status === "succeeded") await grant(studentId, courseId);
+  }
+  await release(key);
 }

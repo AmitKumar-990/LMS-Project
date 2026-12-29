@@ -15,7 +15,22 @@ router.get("/status/:id", async (req, res) => {
     studentId: req.user.id,
     status: "succeeded",
   });
+  if (p?.cartSize) {
+    const rows = await Payment.find({
+      sessionId: p.sessionId,
+      studentId: req.user.id,
+    });
+    return res.json({
+      ready:
+        rows.length === p.cartSize &&
+        (await Enrollment.countDocuments(
+          active(req.user.id, { $in: rows.map((x) => x.courseId) }),
+        )) === p.cartSize,
+      cart: rows.map((x) => String(x.courseId)),
+    });
+  }
   res.json({
+    cart: p ? [String(p.courseId)] : [],
     ready: !!(p && (await Enrollment.exists(active(req.user.id, p.courseId)))),
   });
 });

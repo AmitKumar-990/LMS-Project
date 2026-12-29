@@ -43,6 +43,8 @@ const PaymentSchema = new Schema(
     },
     invoiceId: String,
     sessionId: String,
+    cartIntent: { type: String, index: true },
+    cartSize: Number,
     refunded: { type: Number, default: 0 },
     raw: {
       type: Object, // optional full Stripe response

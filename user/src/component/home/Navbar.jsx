@@ -81,6 +81,7 @@ export default function Navbar() {
               Admin
             </Link>
           )}
+          <Link to="/cart">Cart</Link>
           <Link to="/my-wishlist" className={isActive("/my-wishlist")}>
             Wishlist
           </Link>
@@ -162,6 +163,7 @@ export default function Navbar() {
             My Learning
           </Link>
           {user?.role === "admin" && <Link to="/admin">Administration</Link>}
+          <Link to="/cart">Cart</Link>
           <Link to="/my-wishlist">Wishlist</Link>
           <hr />
           <button onClick={() => navigate("/profile")} className="text-left">

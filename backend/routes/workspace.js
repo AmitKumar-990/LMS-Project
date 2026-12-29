@@ -38,6 +38,7 @@ router.get("/", async (req, res) => {
         studentId: 1,
         courseId: 1,
         invoiceId: 1,
+        cartSize: 1,
         status: 1,
         createdAt: 1,
         amount: 1,

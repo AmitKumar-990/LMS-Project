@@ -1,3 +1,4 @@
+import { cartKey, items } from "../cart";
 import { useEffect, useState } from "react";
 import api from "../axiosInstance";
 import { Link, useNavigate } from "react-router-dom";
@@ -15,6 +16,11 @@ export default function PaymentSuccess() {
           "/payments/status/" + encodeURIComponent(id),
         );
         if (!active) return;
+        if (data.ready && data.cart)
+          localStorage.setItem(
+            cartKey(),
+            JSON.stringify(items().filter((x) => !data.cart.includes(x))),
+          );
         if (data.ready) return navigate("/my-courses", { replace: true });
         if (++count < 30) {
           timer = setTimeout(poll, 2000);

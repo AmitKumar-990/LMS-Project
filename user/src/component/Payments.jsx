@@ -62,6 +62,7 @@ export default function Payments({ payments, user, setSelected, refund }) {
                 year: "numeric",
               })}{" "}
               · {p.status}
+              {p.cartSize ? " · Bundle of " + p.cartSize : ""}
               {p.estimated ? " · Estimated" : ""}
             </small>
           </div>
@@ -73,7 +74,7 @@ export default function Payments({ payments, user, setSelected, refund }) {
             <div className="tx-buttons">
               {p.status === "succeeded" && (
                 <button className="danger" onClick={() => refund(p)}>
-                  Refund
+                  {p.cartSize ? "Refund all" : "Refund"}
                 </button>
               )}
             </div>

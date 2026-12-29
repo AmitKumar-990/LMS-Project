@@ -116,12 +116,16 @@ export default function Admin({ user, extra, info, error, send }) {
               act(
                 "refund",
                 p._id,
-                "Refund the remaining balance for " +
-                  (p.courseId?.title || "unavailable course") +
-                  " (" +
-                  inr(p.netPaise / 100) +
-                  ")" +
-                  (p.estimated ? " after verifying the amount in Stripe" : ""),
+                p.cartSize
+                  ? "Refund ALL " + p.cartSize + " courses in this order"
+                  : "Refund the remaining balance for " +
+                      (p.courseId?.title || "unavailable course") +
+                      " (" +
+                      inr(p.netPaise / 100) +
+                      ")" +
+                      (p.estimated
+                        ? " after verifying the amount in Stripe"
+                        : ""),
               )
             }
           />
