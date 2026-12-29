@@ -74,9 +74,53 @@ export default function Profile({
           <div className="grid lg:grid-cols-[16rem_minmax(0,1fr)] gap-6 items-start">
             <aside className="panel lg:sticky lg:top-24">
               <div className="rounded-full bg-blue-100 text-blue-700 w-16 h-16 grid place-items-center font-bold text-xl mb-3">
-                {initials}
+                {user.avatar ? (
+                  <img alt="" className="rounded-full" src={user.avatar} />
+                ) : (
+                  initials
+                )}
               </div>
               <h2>{name}</h2>
+              <label className="cursor-pointer text-blue-700 text-sm">
+                Upload photo
+                <input
+                  className="block max-w-full text-xs"
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  onChange={async (e) => {
+                    const file = e.target.files[0];
+                    if (!file) return;
+                    try {
+                      if (file.size > 5000000) throw Error();
+                      const img = await createImageBitmap(file);
+                      const canvas = document.createElement("canvas");
+                      canvas.width = canvas.height = 160;
+                      const s = Math.min(img.width, img.height);
+                      canvas
+                        .getContext("2d")
+                        .drawImage(
+                          img,
+                          (img.width - s) / 2,
+                          (img.height - s) / 2,
+                          s,
+                          s,
+                          0,
+                          0,
+                          160,
+                          160,
+                        );
+                      img.close();
+                      send(
+                        "/auth/me",
+                        { avatar: canvas.toDataURL("image/jpeg", 0.8) },
+                        "put",
+                      );
+                    } catch {
+                      alert("Choose an image under 5 MB");
+                    }
+                  }}
+                />
+              </label>
               <p className="text-slate-500 text-sm mb-3">{user.email}</p>
               <span className="badge capitalize">{user.role}</span>
               <nav className="grid gap-2 border-t mt-5 pt-4">

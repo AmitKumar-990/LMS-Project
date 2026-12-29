@@ -8,11 +8,12 @@ export function check(
   if (!condition)
     throw Object.assign(new Error(publicMessage), { status, publicMessage });
 }
-export const profile = ({ _id, name, email, role }) => ({
+export const profile = ({ _id, name, email, role, avatar }) => ({
   _id,
   name,
   email,
   role,
+  avatar,
 });
 export const issue = (u) =>
   jwt.sign({ id: u.id, version: u.version || 0 }, process.env.JWT_SECRET, {
@@ -27,7 +28,7 @@ export async function optional(req, res, next) {
     } catch {
       return next();
     }
-    const user = await User.findById(data.id);
+    const user = await User.findById(data.id).select("+avatar");
     if (user && !user.disabled && (user.version || 0) === (data.version || 0))
       req.user = user;
   }

@@ -26,6 +26,7 @@ export default function Admin({ user, extra, info, error, send }) {
   const [params, setParams] = useSearchParams();
   const tab =
     tabs.find((t) => t.toLowerCase() === params.get("view")) || tabs[0];
+  const [collapsed, collapse] = useState(false);
   const [query, setQuery] = useState("");
   function act(action, id, label) {
     if (confirm(label + "?")) send("/workspace/admin", { action, id });
@@ -87,11 +88,23 @@ export default function Admin({ user, extra, info, error, send }) {
     <div className="min-h-screen bg-slate-50">
       <Navbar />
       <main className="admin-page">
+        <button
+          className="hidden lg:block text-blue-700"
+          aria-controls="admin-sections"
+          aria-expanded={!collapsed}
+          onClick={() => collapse(!collapsed)}
+        >
+          {collapsed ? "Show" : "Hide"} sections
+        </button>
         <h1>Administration</h1>
         <p className="text-slate-600">
           Manage accounts, learning content and platform sales.
         </p>
-        <nav aria-label="Admin sections">
+        <nav
+          id="admin-sections"
+          className={collapsed ? "folded" : ""}
+          aria-label="Admin sections"
+        >
           {tabs.map((t) => (
             <button
               key={t}

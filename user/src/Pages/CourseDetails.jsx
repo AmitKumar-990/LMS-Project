@@ -105,6 +105,9 @@ export default function CourseDetails() {
                 />
 
                 <div className="flex-1">
+                  <nav aria-label="Breadcrumb">
+                    <a href="/ExploreCourses">Courses</a> / {course.category}
+                  </nav>
                   <h1 className="text-2xl font-bold">{course.title}</h1>
                   <p className="text-sm text-gray-600 mt-1">
                     By {course.instructor?.name || "Instructor"}

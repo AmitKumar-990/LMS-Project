@@ -18,6 +18,8 @@ export default function CourseCardStudent({ course }) {
       {/* Thumbnail */}
       <div className="relative h-44 overflow-hidden">
         <img
+          loading="lazy"
+          decoding="async"
           src={course.thumbnailUrl || "/assets/edu.png"}
           alt={course.title}
           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"

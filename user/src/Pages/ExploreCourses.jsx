@@ -4,6 +4,7 @@ import CourseCardStudent from "../component/CourseCardStudent";
 import Navbar from "../component/home/Navbar";
 
 export default function ExploreCourses() {
+  const [sort, setSort] = useState("newest");
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("All");
   const [difficulty, setDifficulty] = useState("All");
@@ -23,6 +24,7 @@ export default function ExploreCourses() {
       getAllCourses({
         page,
         q: query,
+        sort,
         category,
         difficulty,
         min: priceRange[0],
@@ -45,7 +47,7 @@ export default function ExploreCourses() {
       active = false;
       clearTimeout(timer);
     };
-  }, [page, query, category, difficulty, priceRange]);
+  }, [page, sort, query, category, difficulty, priceRange]);
   const { courses: paginated, total } = result;
   const categories = ["All", ...result.categories.filter(Boolean)];
   const difficulties = ["All", "Beginner", "Intermediate", "Advanced"];
@@ -146,6 +148,34 @@ export default function ExploreCourses() {
             </div>
           </div>
 
+          <label>
+            Sort by{" "}
+            <select
+              className="border p-2 rounded-lg"
+              value={sort}
+              onChange={(e) => {
+                setSort(e.target.value);
+                setPage(1);
+              }}
+            >
+              <option value="newest">Newest</option>
+              <option value="low">Price · low first</option>
+              <option value="high">Price · high first</option>
+            </select>
+          </label>
+          {loading && (
+            <div
+              aria-hidden="true"
+              className="grid grid-cols-2 lg:grid-cols-4 gap-4"
+            >
+              {[1, 2, 3, 4].map((n) => (
+                <div
+                  key={n}
+                  className="h-44 rounded-xl motion-safe:animate-pulse bg-slate-200"
+                />
+              ))}
+            </div>
+          )}
           <div className="mt-7 mb-4 text-slate-600" role="status">
             {loading
               ? "Loading courses…"

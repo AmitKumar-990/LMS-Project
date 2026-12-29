@@ -5,6 +5,7 @@ const userSchema = new mongoose.Schema(
     version: { type: Number, default: 0 },
     disabled: Boolean,
     approved: Boolean,
+    avatar: { type: String, select: false },
     name: {
       type: String,
       trim: true,

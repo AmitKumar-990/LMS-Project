@@ -66,7 +66,13 @@ export async function getAllCourses(req, res) {
   const page = Math.max(1, parseInt(req.query.page) || 1);
   const [courses, total, categories] = await Promise.all([
     Course.find(filter)
-      .sort("-createdAt")
+      .sort(
+        req.query.sort === "low"
+          ? "price _id"
+          : req.query.sort === "high"
+            ? "-price _id"
+            : "-createdAt _id",
+      )
       .skip((page - 1) * 12)
       .limit(12)
       .populate("instructor", "name")

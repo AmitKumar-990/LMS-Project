@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import api from "../axiosInstance";
 import Navbar from "../component/home/Navbar";
 import { cartKey, items } from "../cart";
-const items = () => JSON.parse(localStorage.getItem(cartKey()) || "[]");
+import { inr } from "../money";
 export default function Cart() {
   const [rows, set] = useState(null),
     [error, fail] = useState(""),

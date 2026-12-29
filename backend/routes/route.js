@@ -21,7 +21,15 @@ router.put("/me", authMiddleware, async (req, res) => {
   const { name, password, currentPassword } = req.body;
   const user = await req.user.constructor
     .findById(req.user.id)
-    .select("+password");
+    .select("+password +avatar");
+  if (req.body.avatar !== undefined) {
+    check(
+      typeof req.body.avatar === "string" &&
+        req.body.avatar.length < 100000 &&
+        /^data:image\/jpeg;base64,[a-zA-Z0-9+/=]+$/.test(req.body.avatar),
+    );
+    user.avatar = req.body.avatar;
+  }
   if (name) {
     check(typeof name === "string" && name.trim().length > 0);
     user.name = name.trim();

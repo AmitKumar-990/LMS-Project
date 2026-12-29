@@ -5,8 +5,13 @@ import Payment from "../models/Payment.js";
 export async function getInstructorStats(req, res) {
   const ids = await Course.distinct("_id", { instructor: req.user.id });
   const filter = { courseId: { $in: ids }, revoked: { $ne: true } };
-  const days = Array.from({ length: 7 }, (_, i) =>
-    new Date(Date.now() - (6 - i) * 86400000).toISOString().slice(0, 10),
+  const range = [7, 30, 90].includes(Number(req.query.days))
+    ? Number(req.query.days)
+    : 7;
+  const days = Array.from({ length: range }, (_, i) =>
+    new Date(Date.now() - (range - 1 - i) * 86400000)
+      .toISOString()
+      .slice(0, 10),
   );
   const date = {
     $dateToString: { format: "%Y-%m-%d", date: "$createdAt", timezone: "UTC" },

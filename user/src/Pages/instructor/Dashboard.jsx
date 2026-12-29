@@ -8,13 +8,14 @@ import EarningsLast7DaysChart from "../../component/charts/EarningLast7DaysChart
 import InstructorStats from "../../component/InstructorStats";
 
 export default function Dashboard() {
+  const [days, change] = useState(7);
   const [stats, setStats] = useState(null);
   useEffect(() => {
     api
-      .get("/analytics/instructor")
+      .get("/analytics/instructor?days=" + days)
       .then(({ data }) => setStats(data))
       .catch(() => setStats(false));
-  }, []);
+  }, [days]);
   if (!stats)
     return (
       <p className="p-16">
@@ -43,6 +44,20 @@ export default function Dashboard() {
           </h1>
 
           <InstructorStats stats={stats} />
+          <label>
+            Chart period{" "}
+            <select
+              className="border rounded p-2"
+              value={days}
+              onChange={(e) => change(e.target.value)}
+            >
+              {[7, 30, 90].map((n) => (
+                <option key={n} value={n}>
+                  {n} days
+                </option>
+              ))}
+            </select>
+          </label>
           <div className="grid lg:grid-cols-2 gap-5">
             {[
               ["New enrollments", "enrollments", StudentsLast7DaysChart],
@@ -50,13 +65,15 @@ export default function Dashboard() {
             ].map(([title, key, Chart]) => (
               <section key={key} className="panel min-w-0">
                 <h2>{title}</h2>
-                <p className="text-sm text-slate-500 mb-5">Last 7 days · UTC</p>
+                <p className="text-sm text-slate-500 mb-5">
+                  Last {days} days · UTC
+                </p>
                 {stats.days.some((day) => day[key]) ? (
                   createElement(Chart, { data: stats.days })
                 ) : (
                   <div className="text-center bg-slate-50 py-12 rounded-xl text-slate-500">
                     No {key === "enrollments" ? "new enrollments" : "sales"} in
-                    the last 7 days.
+                    the last {days} days.
                   </div>
                 )}
               </section>

@@ -4,6 +4,8 @@ import { inr, netSales } from "../money";
 export default function Payments({ payments, user, setSelected, refund }) {
   const [query, setQuery] = useState("");
   const [limit, setLimit] = useState(10);
+  const gross =
+    payments.reduce((n, p) => n + Math.round(p.amount * 100), 0) / 100;
   const rows = payments.filter((p) =>
     [p.courseId?.title || "Course unavailable", p.status, p.amount]
       .join(" ")
@@ -24,6 +26,13 @@ export default function Payments({ payments, user, setSelected, refund }) {
             {estimated ? " (estimated)" : ""}
           </p>
           <strong>{inr(netSales(payments))}</strong>
+          <p>
+            Gross {inr(gross)} · Refunds{" "}
+            {inr(
+              payments.reduce((n, p) => n + Math.round(p.refunded * 100), 0) /
+                100,
+            )}
+          </p>
         </div>
         {payments.length > 0 && (
           <input

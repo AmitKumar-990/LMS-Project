@@ -649,3 +649,79 @@ button.danger:hover {
     scroll-behavior: auto !important;
   }
 }
+
+:focus-visible {
+  outline: 3px solid #0284c7;
+  outline-offset: 3px;
+}
+@media (min-width: 1024px) {
+  .admin-page:has(nav:not(.folded)) {
+    position: relative;
+    padding-left: 212px;
+  }
+  .admin-page nav {
+    position: absolute;
+    top: 84px;
+    left: 0;
+    width: 186px;
+    flex-direction: column;
+    background: white;
+    border-radius: 16px;
+    padding: 12px;
+  }
+  .admin-page nav button {
+    text-align: left;
+  }
+  .admin-page nav.folded {
+    display: none;
+  }
+}
+.night {
+  color-scheme: dark;
+  background: #0f172a;
+  color: #e2e8f0;
+}
+.night
+  :is(
+    [class*="bg-white"],
+    .panel,
+    .admin-page nav,
+    .tools article,
+    [class*="bg-slate-50"],
+    [class*="bg-gray-50"],
+    [class*="bg-gray-100"],
+    [class*="bg-blue-50/"],
+    input,
+    textarea,
+    select
+  ) {
+  background: #172337;
+  color: #eef2ff;
+  border-color: #465775;
+}
+.night
+  :is(
+    h1,
+    h2,
+    h3,
+    .admin-page nav button,
+    [class*="text-slate-"],
+    [class*="text-gray-"],
+    .transaction small,
+    .admin-row small
+  ) {
+  color: #dbeafe;
+}
+.night :is(a.text-blue-700, button.text-blue-700, .text-blue-600) {
+  color: #93c5fd;
+}
+.night .admin-page nav button:hover {
+  background: #334155;
+}
+@media print {
+  button,
+  nav,
+  .tools > a {
+    display: none !important;
+  }
+}

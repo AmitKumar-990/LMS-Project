@@ -14,6 +14,7 @@ export default function Navbar() {
   const profileRef = useRef(null);
 
   const user = JSON.parse(localStorage.getItem("user"));
+  const [hindi, setHindi] = useState(localStorage.language === "hi");
 
   // ✅ Active link style
   const isActive = (path) =>
@@ -65,15 +66,15 @@ export default function Navbar() {
         {/* DESKTOP MENU */}
         <div className="hidden lg:flex items-center gap-6 text-gray-700 font-medium">
           <Link to="/" className={isActive("/")}>
-            Home
+            {hindi ? "होम" : "Home"}
           </Link>
 
           <Link to="/ExploreCourses" className={isActive("/ExploreCourses")}>
-            Explore Courses
+            {hindi ? "कोर्स खोजें" : "Explore Courses"}
           </Link>
 
           <Link to="/my-courses" className={isActive("/my-courses")}>
-            My Learning
+            {hindi ? "मेरी पढ़ाई" : "My Learning"}
           </Link>
 
           {user?.role === "admin" && (
@@ -81,9 +82,30 @@ export default function Navbar() {
               Admin
             </Link>
           )}
+          <button
+            aria-label="Switch navigation language"
+            onClick={() => {
+              localStorage.language = hindi ? "en" : "hi";
+              setHindi(!hindi);
+            }}
+          >
+            {hindi ? "EN" : "हिं"}
+          </button>
+          <button
+            aria-label="Toggle dark mode"
+            onClick={() => {
+              localStorage.theme = document.documentElement.classList.toggle(
+                "night",
+              )
+                ? "night"
+                : "day";
+            }}
+          >
+            ◐
+          </button>
           <Link to="/cart">Cart</Link>
           <Link to="/my-wishlist" className={isActive("/my-wishlist")}>
-            Wishlist
+            {hindi ? "पसंदीदा" : "Wishlist"}
           </Link>
           <div className="relative" ref={profileRef}>
             <button
@@ -91,7 +113,7 @@ export default function Navbar() {
               className="w-10 h-10 rounded-full bg-gray-200 flex items-center justify-center hover:ring-2 hover:ring-blue-400 transition"
             >
               <img
-                src="/assets/icon.jpg"
+                src={user?.avatar || "/assets/icon.jpg"}
                 alt="profile"
                 className="w-8 h-8 rounded-full"
               />
@@ -118,14 +140,14 @@ export default function Navbar() {
                   onClick={() => navigate("/my-wishlist")}
                   className="w-full text-left px-4 py-2 hover:bg-gray-100"
                 >
-                  Wishlist
+                  {hindi ? "पसंदीदा" : "Wishlist"}
                 </button>
 
                 <button
                   onClick={() => navigate("/my-courses")}
                   className="w-full text-left px-4 py-2 hover:bg-gray-100"
                 >
-                  My Learning
+                  {hindi ? "मेरी पढ़ाई" : "My Learning"}
                 </button>
 
                 <button
@@ -154,15 +176,36 @@ export default function Navbar() {
       {openMenu && (
         <div className="lg:hidden max-h-[75dvh] overflow-y-auto bg-white shadow-lg py-6 px-6 flex flex-col gap-5 text-gray-700 font-medium animate-fadeIn">
           <Link to="/" onClick={() => setOpenMenu(false)}>
-            Home
+            {hindi ? "होम" : "Home"}
           </Link>
           <Link to="/ExploreCourses" onClick={() => setOpenMenu(false)}>
-            Explore Courses
+            {hindi ? "कोर्स खोजें" : "Explore Courses"}
           </Link>
           <Link to="/my-courses" onClick={() => setOpenMenu(false)}>
-            My Learning
+            {hindi ? "मेरी पढ़ाई" : "My Learning"}
           </Link>
           {user?.role === "admin" && <Link to="/admin">Administration</Link>}
+          <button
+            aria-label="Switch navigation language"
+            onClick={() => {
+              localStorage.language = hindi ? "en" : "hi";
+              setHindi(!hindi);
+            }}
+          >
+            {hindi ? "EN" : "हिं"}
+          </button>
+          <button
+            aria-label="Toggle dark mode"
+            onClick={() => {
+              localStorage.theme = document.documentElement.classList.toggle(
+                "night",
+              )
+                ? "night"
+                : "day";
+            }}
+          >
+            ◐
+          </button>
           <Link to="/cart">Cart</Link>
           <Link to="/my-wishlist">Wishlist</Link>
           <hr />
