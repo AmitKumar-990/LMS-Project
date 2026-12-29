@@ -1,5 +1,7 @@
 # Get-Skillz LMS
 
+[Roadmap branch setup, acceptance checks and optional integrations](docs/ROADMAP-TESTING.md)
+
 [![LMS checks](https://github.com/AmitKumar-990/LMS-Project/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/AmitKumar-990/LMS-Project/actions/workflows/ci.yml)
 
 Get-Skillz is a learning management system for publishing courses, teaching students, and tracking learning progress. Instructors can offer free or paid courses, build a question bank, and review assignments. Students can resume lessons across devices, take timed assessments, and print completion certificates.
