@@ -133,6 +133,22 @@ test(
     const queue = await call("verification", reviewer);
     assert.equal(queue.length, 1);
     assert.ok(!queue[0].proof && !queue[0].submission);
+    const filtered = await call(
+      "verification?status=pending&q=DEGREE&page=2",
+      reviewer,
+    );
+    assert.equal(filtered.page, 1);
+    assert.equal(filtered.total, 1);
+    assert.ok(!filtered.rows[0].proof && !filtered.rows[0].submission);
+    assert.equal((await call("verification?q=missing", reviewer)).total, 0);
+    await call("verification?status=unknown", reviewer, undefined, "GET", 400);
+    await call(
+      "verification?status=approved",
+      applicant,
+      undefined,
+      "GET",
+      403,
+    );
     const doc = await call(reviewPath, reviewer);
     assert.match(doc.image, /^data:image\/jpeg;base64,/);
     await call(
@@ -142,6 +158,11 @@ test(
       "POST",
       204,
     );
+    const rejected = (await call("verification?status=rejected", reviewer))
+      .rows[0];
+    assert.equal(rejected.reviewReason, "Unreadable");
+    assert.equal(rejected.reviewedBy.name, "Reviewer");
+    await call(reviewPath, reviewer, undefined, "GET", 404);
     assert.equal((await call("auth/me", applicant)).reviewReason, "Unreadable");
     assert.ok(!(await User.findById(teacher._id).select("+proof")).proof);
     await apply(png, 201);
@@ -159,6 +180,14 @@ test(
       { submission: fresh.submission, decision: "approve", confirmed: true },
       "POST",
       204,
+    );
+    assert.equal(
+      (await call("verification?status=approved", reviewer)).total,
+      1,
+    );
+    assert.equal(
+      (await call("verification?status=rejected", reviewer)).total,
+      0,
     );
     await call("auth/me", applicant, undefined, "GET", 401);
     assert.ok(!(await User.findById(teacher._id).select("+proof")).proof);

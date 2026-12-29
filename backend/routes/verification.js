@@ -144,11 +144,43 @@ const pending = () => ({
   proof: { $exists: true },
 });
 router.get("/", async (req, res) => {
-  const rows = await User.find(pending())
-    .sort("submittedAt")
+  const { status = "pending", q = "", page = "1" } = req.query;
+  check(
+    ["pending", "approved", "rejected"].includes(status) &&
+      typeof q === "string" &&
+      q.length <= 100 &&
+      typeof page === "string" &&
+      /^[1-9]\d{0,5}$/.test(page),
+  );
+  const waiting = status === "pending";
+  const filter = waiting
+    ? pending()
+    : { applicationStatus: status, reviewedAt: { $ne: null } };
+  if (q.trim()) {
+    const phrase = new RegExp(
+      q.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&"),
+      "i",
+    );
+    filter.$or = [
+      { applicantName: phrase },
+      { email: phrase },
+      { credential: phrase },
+    ];
+  }
+  const list = User.find(filter)
     .select("applicantName email credential submittedAt")
-    .limit(50);
-  res.json(rows);
+    .sort(waiting ? "submittedAt _id" : "-reviewedAt -_id");
+  if (!Object.keys(req.query).length) return res.json(await list.limit(50));
+  if (!waiting)
+    list
+      .select("reviewedAt reviewReason reviewedBy")
+      .populate({ path: "reviewedBy", model: User, select: "name" });
+  const size = 10;
+  const total = await User.countDocuments(filter);
+  const pages = Math.max(1, Math.ceil(total / size));
+  const current = Math.min(Number(page), pages);
+  const rows = await list.skip((current - 1) * size).limit(size);
+  res.json({ rows, total, page: current, pages });
 });
 router.get("/:id", async (req, res) => {
   const u = await User.findOne({ ...pending(), _id: req.params.id }).select(
@@ -160,6 +192,8 @@ router.get("/:id", async (req, res) => {
     image: "data:image/jpeg;base64," + image.toString("base64"),
     submission: u.submission,
     applicantName: u.applicantName,
+    email: u.email,
+    submittedAt: u.submittedAt,
     credential: u.credential,
   });
 });

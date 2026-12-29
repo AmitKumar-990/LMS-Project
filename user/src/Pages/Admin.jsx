@@ -1,4 +1,4 @@
-import { Reviews as InstructorReviews } from "../component/Verification";
+import InstructorReviews from "../component/InstructorReviews";
 import api from "../axiosInstance";
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
