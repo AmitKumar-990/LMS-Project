@@ -1,3 +1,6 @@
+import { reserve, release } from "../services/reserve.js";
+import User from "../models/User.js";
+import sendEmail from "../utils/mail.js";
 import Coupon from "../models/Coupon.js";
 import Stripe from "stripe";
 import Course from "../models/Course.js";
@@ -9,11 +12,25 @@ const stripe = process.env.STRIPE_SECRET_KEY
   ? new Stripe(process.env.STRIPE_SECRET_KEY)
   : null;
 async function grant(studentId, courseId) {
-  await Enrollment.updateOne(
+  const changed = await Enrollment.updateOne(
     { studentId, courseId },
     { $set: { revoked: false } },
     { upsert: true },
   );
+  if (
+    (changed.upsertedCount || changed.modifiedCount) &&
+    process.env.EMAIL_USER
+  ) {
+    const user = await User.findById(studentId);
+    if (user)
+      sendEmail(
+        user.email,
+        "Enrollment confirmed",
+        "Your course is ready. Find your payment receipts in your profile.",
+        process.env.CLIENT_URL + "/my-courses",
+        "Start learning",
+      ).catch(() => console.error("Enrollment email failed"));
+  }
 }
 export async function createCheckoutSession(req, res) {
   const course = await Course.findOne({ ...catalog, _id: req.body.courseId });
@@ -41,30 +58,41 @@ export async function createCheckoutSession(req, res) {
     amount = Math.round((amount * (100 - coupon.percent)) / 100);
   }
   check(amount > 0);
-  const session = await stripe.checkout.sessions.create({
-    mode: "payment",
-    payment_method_types: ["card"],
-    invoice_creation: { enabled: true },
-    metadata: {
-      studentId,
-      courseId,
-      instructorId: String(course.instructor),
-      amount: String(amount),
-    },
-    line_items: [
-      {
-        price_data: {
-          currency: "inr",
-          unit_amount: amount,
-          product_data: { name: course.title },
-        },
-        quantity: 1,
+  const key = await reserve(studentId, [courseId]);
+  if (await Enrollment.exists(active(studentId, courseId))) {
+    await release(key);
+    check(false, 409, "Already enrolled");
+  }
+  const session = await stripe.checkout.sessions.create(
+    {
+      expires_at: Math.floor(Date.now() / 1000) + 1860,
+      mode: "payment",
+      payment_method_types: ["card"],
+      invoice_creation: { enabled: true },
+      metadata: {
+        key,
+        studentId,
+        courseId,
+        instructorId: String(course.instructor),
+        amount: String(amount),
       },
-    ],
-    success_url:
-      process.env.CLIENT_URL + "/payment-success?session={CHECKOUT_SESSION_ID}",
-    cancel_url: process.env.CLIENT_URL + "/buy/" + course.id,
-  });
+      line_items: [
+        {
+          price_data: {
+            currency: "inr",
+            unit_amount: amount,
+            product_data: { name: course.title },
+          },
+          quantity: 1,
+        },
+      ],
+      success_url:
+        process.env.CLIENT_URL +
+        "/payment-success?session={CHECKOUT_SESSION_ID}",
+      cancel_url: process.env.CLIENT_URL + "/buy/" + course.id,
+    },
+    { idempotencyKey: key },
+  );
   res.json({ url: session.url });
 }
 export async function fulfill(session) {
@@ -99,6 +127,7 @@ export async function fulfill(session) {
     { upsert: true, new: true, runValidators: true },
   );
   if (payment.status === "succeeded") await grant(studentId, courseId);
+  if (session.metadata.key) await release(session.metadata.key);
 }
 export async function stripeWebhook(req, res) {
   check(stripe && process.env.STRIPE_WEBHOOK_SECRET, 503);
