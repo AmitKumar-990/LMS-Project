@@ -51,7 +51,7 @@ export default function Profile({
     <div className="min-h-screen bg-slate-50 text-slate-900">
       {teacher ? <InstructorSidebar /> : <Navbar />}
       <div className={teacher ? "md:ml-64" : "pt-16"}>
-        {teacher && <InstructorTopbar />}
+        {teacher && <InstructorTopbar user={user} />}
         <main className="mx-auto max-w-6xl px-4 py-8 lg:p-10">
           <div className="actions justify-between mb-6">
             <h1 className="font-bold text-3xl">My profile</h1>

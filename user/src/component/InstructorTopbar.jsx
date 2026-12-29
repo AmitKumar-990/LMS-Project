@@ -4,7 +4,9 @@ import { useState } from "react";
 import Swal from "sweetalert2";
 import { Bell, LogOut, User } from "lucide-react";
 
-export default function InstructorTopbar() {
+export default function InstructorTopbar({
+  user = JSON.parse(localStorage.getItem("user") || "null"),
+}) {
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const title = pathname.startsWith("/instructor/course-editor/")
@@ -50,11 +52,13 @@ export default function InstructorTopbar() {
 
         {/* Profile */}
         <button
+          aria-label="Instructor profile"
+          aria-expanded={openProfile}
           onClick={() => setOpenProfile(!openProfile)}
           className="flex items-center gap-2 hover:bg-gray-100 px-2 py-1 rounded-lg transition"
         >
           <img
-            src="/assets/5360344.png"
+            src={user?.avatar || "/assets/5360344.png"}
             alt="profile"
             className="w-9 h-9 rounded-full object-cover"
           />
