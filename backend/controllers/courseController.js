@@ -63,6 +63,9 @@ export async function getAllCourses(req, res) {
       ],
     });
   }
+  res.vary("Authorization");
+  if (!req.headers.authorization)
+    res.set("Cache-Control", "public, max-age=15, must-revalidate");
   const page = Math.max(1, parseInt(req.query.page) || 1);
   const [courses, total, categories] = await Promise.all([
     Course.find(filter)

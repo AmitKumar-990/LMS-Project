@@ -1,3 +1,4 @@
+import Swal from "sweetalert2";
 import Payments from "../component/Payments";
 import Admin from "./Admin";
 import { inr } from "../money";
@@ -9,7 +10,7 @@ import api, { session, logout } from "../axiosInstance";
 const date = (x) => new Date(x).toLocaleDateString();
 function Print({ title, children }) {
   return (
-    <main className="tools p-12 text-center max-w-3xl mx-auto">
+    <main className="tools p-12 text-center max-w-3xl mx-auto break-all">
       <h1>GetSkillz · {title}</h1>
       {children}
       <button onClick={() => window.print()}>Print or save PDF</button>
@@ -19,6 +20,19 @@ function Print({ title, children }) {
 }
 export default function Workspace() {
   const { pathname } = useLocation();
+  useEffect(() => {
+    if (sessionStorage.getItem("lms-saved")) {
+      sessionStorage.removeItem("lms-saved");
+      Swal.fire({
+        toast: true,
+        position: "top-end",
+        icon: "success",
+        title: "Changes saved",
+        timer: 2200,
+        showConfirmButton: false,
+      });
+    }
+  }, []);
   return <Panel key={pathname} path={pathname} />;
 }
 function Panel({ path }) {
@@ -76,6 +90,7 @@ function Panel({ path }) {
         }
         session(localStorage.getItem("token"), result.data);
       }
+      sessionStorage.setItem("lms-saved", "1");
       location.reload();
     } catch (e) {
       setError(e.response?.data?.message || "Could not save changes.");

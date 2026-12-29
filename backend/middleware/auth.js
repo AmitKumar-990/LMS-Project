@@ -28,7 +28,9 @@ export async function optional(req, res, next) {
     } catch {
       return next();
     }
-    const user = await User.findById(data.id).select("+avatar");
+    const user = await User.findById(data.id).select(
+      req.originalUrl.startsWith("/api/auth/me") ? "+avatar" : "",
+    );
     if (user && !user.disabled && (user.version || 0) === (data.version || 0))
       req.user = user;
   }

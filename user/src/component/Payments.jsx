@@ -5,7 +5,14 @@ export default function Payments({ payments, user, setSelected, refund }) {
   const [query, setQuery] = useState("");
   const [limit, setLimit] = useState(10);
   const gross =
-    payments.reduce((n, p) => n + Math.round(p.amount * 100), 0) / 100;
+    payments.reduce(
+      (n, p) =>
+        n +
+        (["succeeded", "refunded"].includes(p.status)
+          ? Math.round(p.amount * 100)
+          : 0),
+      0,
+    ) / 100;
   const rows = payments.filter((p) =>
     [p.courseId?.title || "Course unavailable", p.status, p.amount]
       .join(" ")

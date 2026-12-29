@@ -11,10 +11,14 @@ export default function Dashboard() {
   const [days, change] = useState(7);
   const [stats, setStats] = useState(null);
   useEffect(() => {
+    const controller = new AbortController();
     api
-      .get("/analytics/instructor?days=" + days)
+      .get("/analytics/instructor?days=" + days, { signal: controller.signal })
       .then(({ data }) => setStats(data))
-      .catch(() => setStats(false));
+      .catch(() => {
+        if (!controller.signal.aborted) setStats(false);
+      });
+    return () => controller.abort();
   }, [days]);
   if (!stats)
     return (
