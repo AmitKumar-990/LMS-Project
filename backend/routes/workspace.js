@@ -19,7 +19,9 @@ router.get("/", async (req, res) => {
     revoked: { $ne: true },
   });
   const tests = await Test.find({ userId: author, completed: true })
-    .select("courseId score passed submittedAt createdAt questions._id")
+    .select(
+      "courseId score passed certificate submittedAt createdAt questions._id",
+    )
     .populate("courseId", "title");
   const filter =
     req.user.role === "admin"
@@ -49,7 +51,10 @@ router.get("/", async (req, res) => {
   const notifications = await Entry.find({
     $or: [
       { author, kind: "reminder" },
-      { course: { $in: ids }, kind: { $in: ["announcement", "assignment"] } },
+      {
+        course: { $in: ids },
+        kind: { $in: ["live", "announcement", "assignment"] },
+      },
     ],
   })
     .sort("-createdAt")
@@ -84,6 +89,12 @@ router.post("/admin", role("admin"), async (req, res) => {
       break;
     case "archive":
     case "publish":
+      if (action === "publish")
+        check(
+          await Course.exists({ _id: id, "chapters.0": { $exists: true } }),
+          400,
+          "Add a lesson first",
+        );
       check(
         await Course.findByIdAndUpdate(id, {
           status: action === "archive" ? "archived" : "published",
@@ -156,7 +167,9 @@ router.get("/course/:id", async (req, res) => {
         course,
         $or: [
           { author: req.user.id },
-          { kind: { $in: ["discussion", "announcement", "assignment"] } },
+          {
+            kind: { $in: ["discussion", "live", "announcement", "assignment"] },
+          },
         ],
       };
   if (!req.owner) {
@@ -191,10 +204,20 @@ router.post("/course/:id", async (req, res) => {
       "discussion",
       "report",
       ...(req.owner
-        ? ["announcement", "assignment", "feedback", "question"]
+        ? ["live", "announcement", "assignment", "feedback", "question"]
         : ["submission", "note", "bookmark", "reminder"]),
     ].includes(kind),
   );
+  if (kind === "live")
+    check(
+      typeof text === "string" &&
+        /^https:\/\/(meet\.google\.com|meet\.jit\.si|([a-z0-9-]+\.)?zoom\.us)\//.test(
+          text,
+        ) &&
+        Date.parse(due) > Date.now(),
+      400,
+      "Enter a future meeting with a Meet, Jitsi or Zoom link",
+    );
   if (kind === "question") check(valid(JSON.parse(text)));
   if (kind === "submission" || kind === "feedback")
     check(

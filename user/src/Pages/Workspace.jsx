@@ -128,7 +128,7 @@ function Panel({ path }) {
             </label>
           </>
         )}
-        {kind === "reminder" && (
+        {(kind === "reminder" || kind === "live") && (
           <input
             required
             type="datetime-local"
@@ -146,6 +146,13 @@ function Panel({ path }) {
         <h1>{user.name}</h1>Successfully completed{" "}
         <h2>{selected.courseId?.title}</h2>
         {date(selected.submittedAt)} · {selected._id}
+        {selected.certificate && (
+          <p>
+            <a href={"/verify/" + selected.certificate}>
+              {location.origin}/verify/{selected.certificate}
+            </a>
+          </p>
+        )}
         <br />
       </Print>
     ) : (
@@ -197,7 +204,7 @@ function Panel({ path }) {
           <>
             <h2>Course community</h2>
             {(owner
-              ? ["announcement", "assignment", "question"]
+              ? ["announcement", "live", "assignment", "question"]
               : ["reminder", "report"]
             ).map((k) => (
               <div key={k}>{form(k)}</div>
@@ -229,7 +236,13 @@ function Panel({ path }) {
                       {info.entries.find((e) => e._id === x.parent)?.text}
                     </p>
                   )}
-                  <p>{x.text}</p>
+                  {x.kind === "live" ? (
+                    <a href={x.text} target="_blank" rel="noreferrer">
+                      Join class · {new Date(x.due).toLocaleString()}
+                    </a>
+                  ) : (
+                    <p>{x.text}</p>
+                  )}
                   {index >= 0 && (
                     <a
                       href={

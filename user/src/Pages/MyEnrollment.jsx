@@ -1,3 +1,4 @@
+import Discovery from "../component/Discovery";
 import { useEffect, useState } from "react";
 import { getMyEnrollments } from "../api/enrollmentAPI";
 import { useNavigate } from "react-router-dom";
@@ -36,6 +37,7 @@ export default function MyEnrollments() {
       <section className="min-h-screen bg-gray-50 px-6 py-14">
         <div className="max-w-7xl mx-auto">
           {/* STATS */}
+          <Discovery />
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 mb-10">
             <div className="bg-white rounded-xl shadow p-6">
               <p className="text-gray-500 text-sm">Enrolled Courses</p>

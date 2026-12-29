@@ -1,3 +1,4 @@
+import learningRoutes from "./routes/learning.js";
 import { safety, limit } from "./middleware/safety.js";
 import "dotenv/config";
 import express from "express";
@@ -40,6 +41,7 @@ app.get("/health", (_, res) => res.json({ ok: true }));
 app.use("/api/auth", authRoutes);
 if (process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET)
   app.use("/api", googleRoutes);
+app.use("/api/learning", learningRoutes);
 app.use("/api/course", courseRoutes);
 app.use("/api/chapter", auth, role("instructor"), chapterRoutes);
 app.use("/api/content", auth, role("instructor"), contentRoutes);

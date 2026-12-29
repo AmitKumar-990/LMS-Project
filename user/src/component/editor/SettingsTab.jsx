@@ -60,7 +60,7 @@ export default function SettingsTab({ course, refresh }) {
         <label>
           Visibility{" "}
           <select name="status" defaultValue={course.status || "published"}>
-            {["draft", "published", "archived"].map((v) => (
+            {["draft", "pending", "published", "archived"].map((v) => (
               <option value={v} key={v}>
                 {v[0].toUpperCase() + v.slice(1)}
               </option>

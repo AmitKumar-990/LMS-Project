@@ -126,6 +126,7 @@ export async function submit(req, res) {
           $unset: { activeKey: 1 },
           completed: true,
           passed,
+          ...(passed ? { certificate: crypto.randomUUID() } : {}),
           score,
           answers,
           submittedAt: new Date(),

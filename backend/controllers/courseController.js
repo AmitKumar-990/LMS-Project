@@ -145,7 +145,12 @@ export async function updateCourse(req, res) {
         "Instructor approval required",
       );
     }
-    c.status = req.body.status;
+    c.status =
+      process.env.REQUIRE_COURSE_REVIEW === "true" &&
+      req.body.status === "published" &&
+      c.status !== "published"
+        ? "pending"
+        : req.body.status;
   }
   await c.save();
   res.json(await c.populate("chapters"));

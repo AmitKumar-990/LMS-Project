@@ -11,6 +11,7 @@ export default function CoursePlayer() {
 
   const params = new URLSearchParams(search);
 
+  const [answer, setAnswer] = useState("");
   const [course, setCourse] = useState(null);
   const [saved, setSaved] = useState({});
   const [error, setError] = useState("");
@@ -96,6 +97,38 @@ export default function CoursePlayer() {
 
       <div className="pt-24 min-h-screen bg-gray-100 flex flex-col md:flex-row">
         <div className="flex-1 px-3 sm:px-6 pb-10">
+          {import.meta.env.VITE_ENABLE_TUTOR === "true" && (
+            <details className="tools mb-3">
+              <summary>Ask the AI tutor</summary>
+              <form
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  setAnswer("Thinking…");
+                  try {
+                    setAnswer(
+                      (
+                        await api.post("/learning/ask/" + id, {
+                          question: e.target.question.value,
+                        })
+                      ).data.answer,
+                    );
+                  } catch {
+                    setAnswer("Tutor unavailable. Try again later.");
+                  }
+                }}
+              >
+                <input
+                  required
+                  name="question"
+                  aria-label="Question"
+                  placeholder="Ask about a lesson"
+                  maxLength={600}
+                />
+                <button>Ask</button>
+              </form>
+              <p role="status">{answer}</p>
+            </details>
+          )}
           <div
             className="relative w-full overflow-hidden rounded-xl shadow-lg"
             style={{ paddingTop: "50.25%" }}

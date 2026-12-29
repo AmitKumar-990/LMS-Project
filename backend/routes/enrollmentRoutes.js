@@ -43,7 +43,10 @@ router
       check(Number.isFinite(position) && position >= 0);
       update.$set["positions." + chapter] = position;
     }
-    if (complete === true) update.$addToSet = { completed: chapter };
+    update.$addToSet = {
+      days: new Date().toISOString().slice(0, 10),
+      ...(complete === true ? { completed: chapter } : {}),
+    };
     const e = await Enrollment.findByIdAndUpdate(enrollment.id, update, {
       new: true,
     });

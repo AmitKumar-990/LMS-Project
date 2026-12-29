@@ -14,6 +14,7 @@ const EnrollmentSchema = new mongoose.Schema({
   completed: [mongoose.Schema.Types.ObjectId],
   lastChapter: mongoose.Schema.Types.ObjectId,
   positions: { type: Map, of: Number },
+  days: [String],
   completedAt: Date,
   revoked: Boolean,
   createdAt: { type: Date, default: Date.now },
