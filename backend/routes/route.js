@@ -32,6 +32,11 @@ router.put("/me", authMiddleware, async (req, res) => {
   }
   if (name) {
     check(typeof name === "string" && name.trim().length > 0);
+    check(
+      user.applicationStatus !== "pending" || user.name === name.trim(),
+      409,
+      "Withdraw your pending application before changing your name.",
+    );
     user.name = name.trim();
   }
   if (password) {

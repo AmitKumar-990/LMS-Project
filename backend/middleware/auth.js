@@ -8,11 +8,25 @@ export function check(
   if (!condition)
     throw Object.assign(new Error(publicMessage), { status, publicMessage });
 }
-export const profile = ({ _id, name, email, role, avatar }) => ({
+export const canTeach = (u) => u?.role === "instructor" && u.approved === true;
+export const profile = ({
   _id,
   name,
   email,
   role,
+  avatar,
+  approved,
+  applicationStatus,
+  reviewReason,
+}) => ({
+  _id,
+  name,
+  email,
+  role: role === "instructor" && !approved ? "student" : role,
+  applicationStatus:
+    applicationStatus ||
+    (role === "instructor" && !approved ? "draft" : undefined),
+  reviewReason,
   avatar,
 });
 export const issue = (u) =>
@@ -43,6 +57,10 @@ export function authMiddleware(req, res, next) {
   );
 }
 export const role = (r) => (req, res, next) => {
-  check(req.user.role === r, 403, "Permission denied");
+  check(
+    r === "instructor" ? canTeach(req.user) : req.user.role === r,
+    403,
+    "Permission denied",
+  );
   next();
 };

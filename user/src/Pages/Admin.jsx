@@ -1,3 +1,4 @@
+import { Reviews as InstructorReviews } from "../component/Verification";
 import api from "../axiosInstance";
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
@@ -6,6 +7,7 @@ import Payments from "../component/Payments";
 import { inr } from "../money";
 const tabs = [
   "Accounts",
+  "Applications",
   "Courses",
   "Reviews",
   "Publishing",
@@ -62,7 +64,7 @@ export default function Admin({ user, info, error, send }) {
   const [page, turn] = useState(1);
   const [result, replace] = useState(null);
   useEffect(() => {
-    if (tab === "Payments") return;
+    if (tab === "Payments" || tab === "Applications") return;
     let active = true;
     const timer = setTimeout(
       () =>
@@ -123,7 +125,9 @@ export default function Admin({ user, info, error, send }) {
         <p role="alert" className="text-red-700">
           {error}
         </p>
-        {tab === "Payments" ? (
+        {tab === "Applications" ? (
+          <InstructorReviews />
+        ) : tab === "Payments" ? (
           <Payments
             user={user}
             payments={info.payments}
@@ -188,15 +192,6 @@ export default function Admin({ user, info, error, send }) {
                       <small>Your account</small>
                     ) : (
                       <>
-                        {x.role === "instructor" && !x.approved && (
-                          <button
-                            onClick={() =>
-                              act("approve", x._id, "Approve " + x.email)
-                            }
-                          >
-                            Approve
-                          </button>
-                        )}
                         <button
                           className={x.disabled ? "" : "danger"}
                           onClick={() =>

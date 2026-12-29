@@ -9,7 +9,7 @@ import Enrollment from "../models/Enrollment.js";
 import Payment from "../models/Payment.js";
 import Review from "../models/Review.js";
 import Test from "../models/TestSession.js";
-import { role, check } from "../middleware/auth.js";
+import { role, check, canTeach } from "../middleware/auth.js";
 import { active, progress } from "../services/access.js";
 import { refund } from "../controllers/paymentController.js";
 import { valid } from "../controllers/testController.js";
@@ -139,26 +139,34 @@ router.post("/admin", role("admin"), async (req, res) => {
   switch (action) {
     case "enable":
     case "disable":
-    case "approve":
       check(id !== req.user.id);
       check(
-        await User.findByIdAndUpdate(
-          id,
-          action === "approve"
-            ? { approved: true }
-            : { disabled: action === "disable", $inc: { version: 1 } },
-        ),
+        await User.findByIdAndUpdate(id, {
+          disabled: action === "disable",
+          $inc: { version: 1 },
+        }),
         404,
       );
       break;
     case "archive":
     case "publish":
-      if (action === "publish")
+      if (action === "publish") {
+        const course = await Course.findOne({
+          _id: id,
+          "chapters.0": { $exists: true },
+        });
+        check(course, 400, "Add a lesson first");
         check(
-          await Course.exists({ _id: id, "chapters.0": { $exists: true } }),
-          400,
-          "Add a lesson first",
+          await User.exists({
+            _id: course.instructor,
+            approved: true,
+            role: "instructor",
+            disabled: { $ne: true },
+          }),
+          403,
+          "Instructor verification required",
         );
+      }
       check(
         await Course.findByIdAndUpdate(id, {
           status: action === "archive" ? "archived" : "published",
@@ -202,7 +210,7 @@ router.get("/settings", async (req, res) =>
 router.use("/course/:id", async (req, res, next) => {
   const course = await Course.findById(req.params.id);
   check(course, 404);
-  req.owner = course.instructor.equals(req.user._id);
+  req.owner = canTeach(req.user) && course.instructor.equals(req.user._id);
   check(
     req.owner || (await Enrollment.exists(active(req.user.id, course.id))),
     403,

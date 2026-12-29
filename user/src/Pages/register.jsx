@@ -33,7 +33,10 @@ export default function Register() {
       Swal.fire({
         icon: "success",
         title: "Account Created!",
-        text: "Your account has been successfully registered.",
+        text:
+          role === "instructor"
+            ? "Sign in to submit your teaching credential for review."
+            : "Your account has been successfully registered.",
         timer: 1800,
         showConfirmButton: false,
       });
@@ -104,6 +107,14 @@ export default function Register() {
 
           {role && (
             <form onSubmit={handleRegister} className="space-y-4">
+              {role === "instructor" && (
+                <p className="bg-blue-50 text-blue-950 text-sm p-3 rounded-lg">
+                  After signup, sign in and submit a photo of your original
+                  degree or teaching credential. Use the name on the document.
+                  Never upload a government ID. You can teach only after admin
+                  approval.
+                </p>
+              )}
               <label className="block">
                 <span className="text-sm font-medium text-gray-700">
                   Full Name

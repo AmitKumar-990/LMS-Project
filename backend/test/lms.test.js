@@ -78,8 +78,114 @@ test(
       assert.ok(!user.password);
       return call("auth/login", null, body);
     }
-    const { token: i, user: teacher } = await account("instructor");
+    const { token: applicant, user: teacher } = await account("instructor");
+    assert.equal(teacher.role, "student");
+    assert.equal(teacher.applicationStatus, "draft");
+    await call("course/create", applicant, { title: "Blocked" }, "POST", 403);
+    await call("content/upload-video", applicant, {}, "POST", 403);
+    await call("verification", applicant, undefined, "GET", 403);
+    const admin = await User.create({
+      name: "Reviewer",
+      email: "reviewer@example.com",
+      password: "unused-password",
+      role: "admin",
+    });
+    const { issue } = await import("../middleware/auth.js");
+    const reviewer = issue(admin);
+    await call(
+      "workspace/admin",
+      reviewer,
+      { action: "approve", id: teacher._id },
+      "POST",
+      400,
+    );
+    process.env.VERIFICATION_KEY =
+      crypto.randomUUID().replaceAll("-", "") +
+      crypto.randomUUID().replaceAll("-", "");
+    const { default: sharp } = await import("sharp");
+    const png = await sharp({
+      create: { width: 60, height: 60, channels: 3, background: "blue" },
+    })
+      .png()
+      .toBuffer();
+    async function apply(file, status, token = applicant) {
+      const data = new FormData();
+      data.append("kind", "Degree");
+      data.append("consent", "true");
+      data.append(
+        "document",
+        new Blob([file], { type: "image/png" }),
+        "test.png",
+      );
+      const r = await fetch(base + "verification", {
+        method: "POST",
+        headers: { Authorization: "Bearer " + token },
+        body: data,
+      });
+      assert.equal(r.status, status, await r.text());
+    }
+    await apply("invalid", 400);
+    await apply(png, 201);
+    await apply(png, 409);
+    await call("course/create", applicant, { title: "Blocked" }, "POST", 403);
+    const reviewPath = "verification/" + teacher._id;
+    await call(reviewPath, applicant, undefined, "GET", 403);
+    const queue = await call("verification", reviewer);
+    assert.equal(queue.length, 1);
+    assert.ok(!queue[0].proof && !queue[0].submission);
+    const doc = await call(reviewPath, reviewer);
+    assert.match(doc.image, /^data:image\/jpeg;base64,/);
+    await call(
+      reviewPath,
+      reviewer,
+      { submission: doc.submission, decision: "reject", reason: "Unreadable" },
+      "POST",
+      204,
+    );
+    assert.equal((await call("auth/me", applicant)).reviewReason, "Unreadable");
+    assert.ok(!(await User.findById(teacher._id).select("+proof")).proof);
+    await apply(png, 201);
+    await call(
+      reviewPath,
+      reviewer,
+      { submission: doc.submission, decision: "approve", confirmed: true },
+      "POST",
+      409,
+    );
+    const fresh = await call(reviewPath, reviewer);
+    await call(
+      reviewPath,
+      reviewer,
+      { submission: fresh.submission, decision: "approve", confirmed: true },
+      "POST",
+      204,
+    );
+    await call("auth/me", applicant, undefined, "GET", 401);
+    assert.ok(!(await User.findById(teacher._id).select("+proof")).proof);
+    const { token: i } = await call("auth/login", null, {
+      email: teacher.email,
+      password: "sample-password",
+    });
+
     const { token: s, user: student } = await account("student");
+    await apply(png, 201, s);
+    await call("verification", s, undefined, "DELETE", 204);
+    assert.ok(!(await User.findById(student._id).select("+proof")).proof);
+    await apply(png, 201, s);
+    await User.updateOne({ _id: student._id }, { submittedAt: new Date(0) });
+    const { expireDocuments } = await import("../routes/verification.js");
+    await expireDocuments();
+    assert.equal((await call("auth/me", s)).applicationStatus, "expired");
+    assert.ok(!(await User.findById(student._id).select("+proof")).proof);
+    await User.updateOne({ _id: student._id }, { role: "instructor" });
+    await call(
+      "course/create",
+      s,
+      { title: "Unapproved legacy account" },
+      "POST",
+      403,
+    );
+    await User.updateOne({ _id: student._id }, { role: "student" });
     const c = await call(
       "course/create",
       i,
@@ -360,7 +466,7 @@ test(
     assert.equal((await call("payments/status/cs_cart", s)).ready, false);
     assert.equal((await call("analytics/instructor", i)).totalEarnings, 51140);
     await User.findByIdAndUpdate(student._id, { role: "admin" });
-    assert.equal((await call("workspace/admin", s)).users.length, 2);
+    assert.equal((await call("workspace/admin", s)).users.length, 3);
     assert.equal(
       (await call("workspace/admin?view=accounts&q=instructor", s)).total,
       1,

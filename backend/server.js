@@ -1,3 +1,4 @@
+import verification, { expireDocuments } from "./routes/verification.js";
 import { contract } from "./services/openapi.js";
 import { report } from "./services/alerts.js";
 import learningRoutes from "./routes/learning.js";
@@ -54,6 +55,7 @@ app.use("/api/enrollments", auth, enrollmentRoutes);
 app.use("/api/test", auth, testRoutes);
 app.use("/api/reviews", review);
 app.use("/api/wishlist", auth, wishlist);
+app.use("/api/verification", auth, verification);
 app.use("/api/workspace", auth, workspace);
 app.use((req, res) => res.status(404).json({ message: "Not found" }));
 app.use((err, req, res, next) => {
@@ -87,5 +89,9 @@ if (
   for (const key of ["MONGO_URI", "JWT_SECRET", "CLIENT_URL"])
     if (!process.env[key]) throw Error("Missing " + key);
   await connectDB();
+  const cleanup = () =>
+    expireDocuments().catch(() => console.error("Credential cleanup failed"));
+  cleanup();
+  setInterval(cleanup, 3600000).unref();
   app.listen(process.env.PORT || 5000);
 }

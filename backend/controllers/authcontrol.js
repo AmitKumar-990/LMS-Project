@@ -30,7 +30,8 @@ export const registerUser = async (req, res) => {
       name,
       email,
       password: hashedPassword,
-      role,
+      role: "student",
+      applicationStatus: role === "instructor" ? "draft" : undefined,
     });
 
     res.status(201).json({ message: "User registered", user: profile(user) });

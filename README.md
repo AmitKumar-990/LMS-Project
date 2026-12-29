@@ -51,7 +51,7 @@ Generate a signing secret locally.
 node -p "require('node:crypto').randomBytes(32).toString('hex')"
 ```
 
-Paste the output after `JWT_SECRET=` in `backend/.env`. If MongoDB runs elsewhere, change `MONGO_URI` there too. Keep secrets out of Git and the browser bundle.
+Paste the output after `JWT_SECRET=` in `backend/.env`. Run the command a second time and use the new, independent value for `VERIFICATION_KEY=`. If MongoDB runs elsewhere, change `MONGO_URI` there too. Keep secrets out of Git and the browser bundle.
 
 ### 3. Start the API and client
 
@@ -73,7 +73,7 @@ Open [Get-Skillz](http://localhost:5173/) and [register an account](http://local
 
 ## Publish your first course
 
-1. Configure Cloudinary, restart the API, and sign in as an instructor.
+1. Configure Cloudinary, restart the API, and sign in as an [approved instructor](#instructor-verification).
 2. Open **Add Course**, enter a title and description, upload a thumbnail, and set the price to **₹0** to try enrollment without Stripe.
 3. In **My Courses**, open **Manage Course → Chapters**. Add a lesson and optionally attach a video, PDF or transcript. Enable **Free preview** only for material visitors may see before enrollment.
 4. In **Settings**, open **Students & assignments** and add a multiple-choice question. A teacher-authored question bank lets you test grading without a Gemini key.
@@ -96,7 +96,7 @@ Use [backend/.env.example](backend/.env.example) and [user/.env.example](user/.e
 | `backend/.env` | `JWT_SECRET` | Required private signing secret. Use a different value in each environment. |
 | `backend/.env` | `PORT` | API port, normally `5000`. |
 | `backend/.env` | `CLIENT_URL` | Browser origin for CORS, redirects and email links. Default local value is `http://localhost:5173`. |
-| `backend/.env` | `REQUIRE_APPROVAL` | Set to `true` to require instructor approval before publication. Defaults to `false`. |
+| `backend/.env` | `VERIFICATION_KEY` | Private 64-character hexadecimal key for credential encryption. Submissions and document viewing require this key. |
 | `user/.env` | `VITE_API_URL` | Public API origin, normally `http://localhost:5000`. The client appends `/api`. |
 
 Use origins without trailing slashes. Everything prefixed with `VITE_` can be read by the browser.
@@ -130,7 +130,16 @@ The API verifies the webhook signature and payment details, records the payment 
 
 ### Administrator access
 
-Public registration offers student and instructor roles. To create the first administrator, register an account, verify its identity, then use a trusted MongoDB administration tool to set that user's `role` to `admin`. Sign in again and open `/admin`. If instructor approval is enabled, approve the instructor before publishing.
+Public registration creates a student account. Selecting Instructor starts an application. To create the first administrator, register an account, verify its identity, then use a trusted MongoDB administration tool to set that user's `role` to `admin`. Sign in again and open `/admin`. Use **Applications** to review teaching credentials.
+
+## Instructor verification
+
+1. Choose **Instructor** during registration, then sign in. Existing students can open **Profile → Apply to teach**. Teaching tools require an approved instructor account even if the previous REQUIRE_APPROVAL setting is false. Existing approved instructors retain access. Existing unapproved instructors must apply. Previously published courses remain available.
+2. Use your real name and submit one JPEG or PNG of an original degree, teaching certificate or professional credential (5 MB and 20 megapixels maximum). Redact unrelated personal information. Never send a government ID. For testing, use a fictional credential.
+3. Open **Admin → Applications** at `/admin?view=applications`. Compare the name and qualification with a reliable source such as the issuer's verification service. A file upload alone cannot establish authenticity. Confirm approval or provide a reason for rejection. Applicants can withdraw while pending and reapply after rejection.
+4. Approval invalidates existing sessions. Sign in again to use the instructor dashboard. To also require review of new course publications, set `REQUIRE_COURSE_REVIEW=true`.
+
+**Data handling.** Use HTTPS and restrict admin accounts. The API validates and re-encodes the image, removes metadata and encrypts it in MongoDB using AES-256-GCM. Keep VERIFICATION_KEY outside Git, separate from JWT_SECRET and stable across replicas and restarts. Clear pending reviews before changing the key. Only administrators can retrieve a pending image. Decisions and withdrawals delete it from active storage. After 30 days, access expires and a cleanup job removes expired uploads on startup and hourly. Account and review metadata remain. Plan backup retention and privacy disclosures before accepting real documents.
 
 ## Code map
 

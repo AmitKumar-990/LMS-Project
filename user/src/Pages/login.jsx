@@ -39,6 +39,11 @@ export default function Login() {
 
       setTimeout(() => {
         if (data.user.role === "instructor") navigate("/instructor/dashboard");
+        else if (
+          data.user.applicationStatus ||
+          (role === "instructor" && data.user.role === "student")
+        )
+          navigate("/profile#verification");
         else navigate("/");
       }, 1500);
     } catch (err) {

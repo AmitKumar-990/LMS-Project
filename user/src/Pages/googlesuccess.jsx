@@ -12,7 +12,11 @@ export default function GoogleSuccess() {
       .then(({ data }) => {
         session(token, data);
         location.replace(
-          data.role === "instructor" ? "/instructor/dashboard" : "/",
+          data.role === "instructor"
+            ? "/instructor/dashboard"
+            : data.applicationStatus
+              ? "/profile#verification"
+              : "/",
         );
       })
       .catch(() => {

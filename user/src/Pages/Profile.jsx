@@ -1,3 +1,4 @@
+import { Application } from "../component/Verification";
 import { Camera } from "lucide-react";
 import Billing from "../component/Billing";
 import { createElement } from "react";
@@ -66,6 +67,7 @@ export default function Profile({
           <p role="alert" className="text-red-700">
             {error}
           </p>
+          {user.role === "student" && <Application user={user} />}
           {extra
             .filter((x) => x.kind === "setting")
             .map((x) => (

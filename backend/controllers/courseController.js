@@ -2,7 +2,7 @@ import Course from "../models/Course.js";
 import User from "../models/User.js";
 import Enrollment from "../models/Enrollment.js";
 import { active, catalog } from "../services/access.js";
-import { check } from "../middleware/auth.js";
+import { canTeach, check } from "../middleware/auth.js";
 import { delivery } from "./contentController.js";
 const fields = [
   "title",
@@ -110,7 +110,8 @@ export async function getCourseById(req, res) {
     courseId: course._id,
     revoked: { $ne: true },
   });
-  const owner = String(course.instructor?._id) === req.user?.id;
+  const owner =
+    canTeach(req.user) && String(course.instructor?._id) === req.user?.id;
   const member =
     req.user && (await Enrollment.exists(active(req.user.id, course._id)));
   check(
@@ -148,16 +149,11 @@ export async function updateCourse(req, res) {
   if (req.body.status) {
     if (req.body.status === "published" && c.status !== "published") {
       check(c.chapters.length, 400, "Add a lesson first");
-      check(
-        process.env.REQUIRE_APPROVAL !== "true" || req.user.approved,
-        403,
-        "Instructor approval required",
-      );
+      check(canTeach(req.user), 403, "Instructor approval required");
     }
     if (req.body.status === "pending")
       check(
-        c.chapters.length &&
-          (process.env.REQUIRE_APPROVAL !== "true" || req.user.approved),
+        c.chapters.length && canTeach(req.user),
         403,
         "Add a lesson and get instructor approval first",
       );
