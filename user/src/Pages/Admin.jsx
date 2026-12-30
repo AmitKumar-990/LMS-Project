@@ -1,3 +1,4 @@
+import CourseReview from "../component/CourseReview";
 import InstructorReviews from "../component/InstructorReviews";
 import api from "../axiosInstance";
 import { useEffect, useState } from "react";
@@ -61,6 +62,8 @@ export default function Admin({ user, info, error, send }) {
     );
   }
 
+  const [pending, setPending] = useState(false);
+  const [version, reload] = useState(0);
   const [page, turn] = useState(1);
   const [result, replace] = useState(null);
   useEffect(() => {
@@ -70,7 +73,12 @@ export default function Admin({ user, info, error, send }) {
       () =>
         api
           .get("/workspace/admin", {
-            params: { view: tab.toLowerCase(), q: query, page },
+            params: {
+              view: tab.toLowerCase(),
+              q: query,
+              page,
+              pending: pending ? 1 : 0,
+            },
           })
           .then((r) => {
             if (active) replace(r.data);
@@ -84,7 +92,7 @@ export default function Admin({ user, info, error, send }) {
       active = false;
       clearTimeout(timer);
     };
-  }, [page, tab, query]);
+  }, [page, tab, query, pending, version]);
   const rows = result?.rows || [];
   return (
     <div className="min-h-screen bg-slate-50">
@@ -166,6 +174,20 @@ export default function Admin({ user, info, error, send }) {
                 }}
               />
             </div>
+            {tab === "Courses" && (
+              <div className="row-buttons">
+                <button
+                  onClick={() => {
+                    turn(1);
+                    replace(null);
+                    setPending(!pending);
+                  }}
+                >
+                  {pending ? "Show all courses" : "Show pending only"}
+                </button>
+                <button onClick={() => reload((v) => v + 1)}>Refresh</button>
+              </div>
+            )}
             {tab === "Publishing" && (
               <div className="publish-grid">
                 {entry("category", "Course category", "Add category")}
@@ -209,23 +231,40 @@ export default function Admin({ user, info, error, send }) {
                   </Row>
                 );
               if (tab === "Courses") {
-                const archive = x.status === "published";
                 return (
-                  <Row key={x._id} title={x.title} detail={x.category}>
-                    <span className="badge capitalize">{x.status}</span>
-                    <button
-                      className={archive ? "danger" : ""}
-                      onClick={() =>
-                        act(
-                          archive ? "archive" : "publish",
-                          x._id,
-                          (archive ? "Archive " : "Publish ") + x.title,
-                        )
-                      }
-                    >
-                      {archive ? "Archive" : "Publish"}
-                    </button>
-                  </Row>
+                  <div key={x._id + version}>
+                    <Row title={x.title} detail={x.category}>
+                      <span className="badge capitalize">
+                        {x.status || "published"}
+                      </span>
+                      {x.liveStatus === "published" && (
+                        <span>Previous version live</span>
+                      )}
+                      {(x.status === "published" ||
+                        x.liveStatus === "published" ||
+                        !x.status) && (
+                        <button
+                          className="danger"
+                          onClick={() =>
+                            act(
+                              "archive",
+                              x._id,
+                              "Archive and discard pending changes for " +
+                                x.title,
+                            )
+                          }
+                        >
+                          Archive
+                        </button>
+                      )}
+                    </Row>
+                    {x.status === "pending" && (
+                      <CourseReview
+                        id={x._id}
+                        refresh={() => reload((v) => v + 1)}
+                      />
+                    )}
+                  </div>
                 );
               }
               if (tab === "Reviews")

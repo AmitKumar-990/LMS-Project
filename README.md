@@ -77,7 +77,7 @@ Open [Get-Skillz](http://localhost:5173/) and [register an account](http://local
 2. Open **Add Course**, enter a title and description, upload a thumbnail, and set the price to **₹0** to try enrollment without Stripe.
 3. In **My Courses**, open **Manage Course → Chapters**. Add a lesson and optionally attach a video, PDF or transcript. Enable **Free preview** only for material visitors may see before enrollment.
 4. In **Settings**, open **Students & assignments** and add a multiple-choice question. A teacher-authored question bank lets you test grading without a Gemini key.
-5. Set **Visibility** to **Published** and save. The catalog lists published courses with at least one lesson. Archiving hides a course from new students while preserving existing access.
+5. Course creation and chapter changes automatically enter review. In **Admin → Courses → Show pending only**, open **Review submission**. Inspect the course and each chapter, then **Approve and publish** or **Request changes** with a reason. Approval requires at least one chapter.
 6. Sign in as a student, enroll and mark each lesson complete. Open **My Learning → View certificate** or **Profile → Certificates** to print or save a verified PDF. The final assessment is optional.
 
 ### How the numbers work
@@ -137,7 +137,9 @@ Public registration creates a student account. Selecting Instructor starts an ap
 1. Choose **Instructor** during registration, then sign in. Existing students can open **Profile → Apply to teach**. Teaching tools require an approved instructor account even if the previous REQUIRE_APPROVAL setting is false. Existing approved instructors retain access. Existing unapproved instructors must apply. Previously published courses remain available.
 2. Use your real name and submit one JPEG or PNG of an original degree, teaching certificate or professional credential (5 MB and 20 megapixels maximum). Redact unrelated personal information. Never send a government ID. For testing, use a fictional credential.
 3. Open **Admin → Applications** at `/admin?view=applications`. Search by name, email or credential. Pending applications appear oldest first. Use zoom and rotate to inspect the document. Approved and Rejected show the latest status per applicant, reviewer and decision date. Resubmission returns that applicant to Pending. Compare the name and qualification with a reliable source such as the issuer's verification service. A file upload alone cannot establish authenticity. Confirm approval or provide a reason for rejection. Applicants can withdraw while pending and reapply after rejection.
-4. Approval invalidates existing sessions. Sign in again to use the instructor dashboard. To also require review of new course publications, set `REQUIRE_COURSE_REVIEW=true`.
+4. Approval invalidates existing sessions. Sign in again to use the instructor dashboard. Course and chapter review is mandatory. The seven-working-day notice is a review target. Only admin approval publishes content.
+
+Students keep the approved version during review. Saving an edit resubmits the entire course and invalidates any open review. Instructors can read feedback in the editor and resubmit via **Settings → Submit for team review**. Use this option for pending courses created before the review queue was introduced.
 
 **Data handling.** Use HTTPS and restrict admin accounts. The API validates and re-encodes the image, removes metadata and encrypts it in MongoDB using AES-256-GCM. Keep VERIFICATION_KEY outside Git, separate from JWT_SECRET and stable across replicas and restarts. Clear pending reviews before changing the key. Only administrators can retrieve a pending image. Decisions and withdrawals delete it from active storage. After 30 days, access expires and a cleanup job removes expired uploads on startup and hourly. Account and review metadata remain. Plan backup retention and privacy disclosures before accepting real documents.
 

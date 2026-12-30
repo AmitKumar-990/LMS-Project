@@ -59,12 +59,18 @@ export default function SettingsTab({ course, refresh }) {
       >
         <label>
           Visibility{" "}
-          <select name="status" defaultValue={course.status || "published"}>
-            {["draft", "pending", "published", "archived"].map((v) => (
-              <option value={v} key={v}>
-                {v[0].toUpperCase() + v.slice(1)}
-              </option>
-            ))}
+          <select
+            key={course.status}
+            name="status"
+            defaultValue={
+              ["draft", "archived"].includes(course.status)
+                ? course.status
+                : "pending"
+            }
+          >
+            <option value="pending">Submit for team review</option>
+            <option value="draft">Save as draft</option>
+            <option value="archived">Archive</option>
           </select>
         </label>
         <label>

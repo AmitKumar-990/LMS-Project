@@ -1,3 +1,4 @@
+import { decide, candidate } from "../services/courseReview.js";
 import { issueCompletion } from "../services/certificate.js";
 import { notify } from "../services/notify.js";
 import { paymentStages } from "../services/paymentAmounts.js";
@@ -100,8 +101,14 @@ router.get("/admin", role("admin"), async (req, res) => {
       ],
       courses: [
         Course,
-        "title status category",
-        ["title", "status", "category"],
+        "title status category +revision",
+        [
+          "title",
+          "status",
+          "category",
+          "revision.fields.title",
+          "revision.state",
+        ],
       ],
       reviews: [Review, "", ["review"]],
       activity: [Entry, "", ["text", "kind"], ["audit", "report"]],
@@ -111,6 +118,8 @@ router.get("/admin", role("admin"), async (req, res) => {
     const [model, select, fields, kinds] = options[req.query.view];
     const filter =
       model === User ? accounts : kinds ? { kind: { $in: kinds } } : {};
+    if (model === Course && req.query.pending === "1")
+      filter["revision.state"] = "pending";
     const q = String(req.query.q || "")
       .trim()
       .slice(0, 100);
@@ -129,6 +138,7 @@ router.get("/admin", role("admin"), async (req, res) => {
         .lean(),
       model.countDocuments(filter),
     ]);
+    if (model === Course) return res.json({ rows: rows.map(candidate), total });
     return res.json({ rows, total });
   }
   const users = await User.find(accounts).select(
@@ -156,30 +166,17 @@ router.post("/admin", role("admin"), async (req, res) => {
       );
       break;
     case "archive":
-    case "publish":
-      if (action === "publish") {
-        const course = await Course.findOne({
-          _id: id,
-          "chapters.0": { $exists: true },
-        });
-        check(course, 400, "Add a lesson first");
-        check(
-          await User.exists({
-            _id: course.instructor,
-            approved: true,
-            role: "instructor",
-            disabled: { $ne: true },
-          }),
-          403,
-          "Instructor verification required",
-        );
-      }
       check(
         await Course.findByIdAndUpdate(id, {
-          status: action === "archive" ? "archived" : "published",
+          status: "archived",
+          $unset: { revision: 1 },
         }),
         404,
       );
+      break;
+    case "publish":
+    case "reject course":
+      await decide(req.body);
       break;
     case "remove review":
       await Review.findByIdAndDelete(id);

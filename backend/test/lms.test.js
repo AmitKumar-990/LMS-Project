@@ -251,28 +251,49 @@ test(
     await release(key);
     assert.equal((await call("course/all")).total, 0);
     await call("course/update/" + id, i, { status: "published" }, "PUT", 400);
-    const lesson = await call(
+    let lesson = await call(
       "chapter/create",
       i,
       { courseId: id, title: "Addition" },
       "POST",
       201,
     );
-    await call(
+    const stale = (await call("course/" + id + "?review=1", reviewer))
+      .reviewToken;
+    lesson = await call(
       "chapter/update/" + lesson._id,
       i,
       { description: "Introduction" },
       "PUT",
     );
-    process.env.REQUIRE_COURSE_REVIEW = "true";
-    assert.equal(
-      (await call("course/update/" + id, i, { status: "published" }, "PUT"))
-        .status,
-      "pending",
+    const decision = (action, token, status = 200) =>
+      call(
+        "workspace/admin",
+        reviewer,
+        { action, id, token, text: "Please revise" },
+        "POST",
+        status,
+      );
+    await decision("publish", stale, 409);
+    const submitted = await call(
+      "course/update/" + id,
+      i,
+      { status: "published" },
+      "PUT",
     );
+    assert.equal(submitted.status, "pending");
     await call("course/" + id, null, undefined, "GET", 404);
-    delete process.env.REQUIRE_COURSE_REVIEW;
-    await call("course/update/" + id, i, { status: "published" }, "PUT");
+    const queued = await call(
+      "workspace/admin?view=courses&pending=1",
+      reviewer,
+    );
+    assert.equal(queued.total, 1);
+    assert.equal(queued.rows[0].status, "pending");
+    assert.ok(queued.rows[0].reviewToken);
+    const preview = await call("course/" + id + "?review=1", reviewer);
+    assert.equal(preview.chapters[0].description, "Introduction");
+    await decision("publish", preview.reviewToken);
+    await decision("publish", preview.reviewToken, 409);
     assert.equal((await call("course/all?q=Math")).total, 1);
     assert.equal(
       (await call("course/" + id)).chapters[0].description,
@@ -283,6 +304,23 @@ test(
       (await call("course/" + id, s)).chapters[0].description,
       "Introduction",
     );
+    await call(
+      "chapter/create",
+      i,
+      { courseId: id, title: "Unverified" },
+      "POST",
+      201,
+    );
+    const pending = await call("course/" + id, i);
+    const newLesson = pending.chapters[1];
+    assert.equal(pending.chapters.length, 2);
+    assert.equal(
+      (await call("course/" + id + "?review=1", s)).chapters.length,
+      1,
+    );
+    await decision("reject course", pending.reviewToken);
+    assert.equal((await call("course/" + id, i)).reviewReason, "Please revise");
+    assert.equal((await call("course/" + id)).chapters.length, 1);
     const path = "enrollments/progress/" + id;
     assert.deepEqual((await call("workspace", s)).certificates, []);
     await call(
@@ -290,6 +328,36 @@ test(
       s,
       { chapter: lesson._id, complete: true, position: 7 },
       "PUT",
+    );
+    assert.equal((await call(path, s)).progress, 100);
+    await call("chapter/delete/" + newLesson._id, i, undefined, "DELETE");
+    await call(
+      "chapter/update/" + lesson._id,
+      i,
+      { description: "Revised lesson" },
+      "PUT",
+    );
+    const revision = await call(
+      "course/update/" + id,
+      i,
+      { title: "Math revised" },
+      "PUT",
+    );
+    assert.equal(revision.chapters[0].description, "Revised lesson");
+    const live = await call("course/" + id, s);
+    assert.equal(live.title, "Math");
+    assert.equal(live.chapters[0].description, "Introduction");
+    assert.equal(live.revision, undefined);
+    assert.equal((await call("course/all")).courses[0].revision, undefined);
+    assert.equal(
+      (await call("workspace/admin?view=courses&pending=1", reviewer)).rows[0]
+        .title,
+      "Math revised",
+    );
+    await decision("publish", revision.reviewToken);
+    assert.equal(
+      (await call("course/" + id, s)).chapters[0].description,
+      "Revised lesson",
     );
     assert.equal((await call(path, s)).progress, 100);
     const award = (await call(path, s)).award;

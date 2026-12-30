@@ -1,3 +1,4 @@
+import { courseNotice } from "../../courseNotice";
 import { useState } from "react";
 // import { useMemo } from "react";
 import Swal from "sweetalert2";
@@ -42,7 +43,11 @@ export default function ChaptersTab({ course, refresh }) {
       setNewDesc("");
 
       await refresh();
-      Swal.fire({ icon: "success", title: "Chapter added" });
+      Swal.fire({
+        icon: "success",
+        title: "Chapter added",
+        text: courseNotice,
+      });
     } catch (err) {
       Swal.fire(err.response?.data?.message || "Add failed");
     }
@@ -146,7 +151,7 @@ export default function ChaptersTab({ course, refresh }) {
 
       setUploading(chapterId, { uploading: false, progress: 100 });
       await refresh();
-      Swal.fire("Video uploaded");
+      Swal.fire("Video uploaded", courseNotice, "success");
     } catch (err) {
       setUploading(chapterId, { uploading: false });
       Swal.fire(err.response?.data?.message || "Video upload failed");
@@ -168,7 +173,7 @@ export default function ChaptersTab({ course, refresh }) {
 
       setUploading(chapterId, { uploadingPdf: false });
       await refresh();
-      Swal.fire("PDF uploaded");
+      Swal.fire("PDF uploaded", courseNotice, "success");
     } catch (err) {
       setUploading(chapterId, { uploadingPdf: false });
       Swal.fire(err.response?.data?.message || "PDF upload failed");

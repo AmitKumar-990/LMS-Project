@@ -1,3 +1,4 @@
+import { courseNotice } from "../../courseNotice";
 import { useEffect, useState, useCallback } from "react";
 import { useParams } from "react-router-dom";
 import Swal from "sweetalert2";
@@ -83,7 +84,13 @@ export default function CourseEditor() {
                   {course.title}
                 </h1>
                 <p className="text-gray-500 mt-1">
-                  Manage your course content and settings
+                  {course.status === "pending"
+                    ? courseNotice
+                    : course.reviewReason
+                      ? "Changes requested · " + course.reviewReason
+                      : "Manage your course content and settings"}
+                  {course.liveStatus === "published" &&
+                    " Students still see the approved version."}
                 </p>
 
                 <div className="flex flex-wrap gap-3 mt-3 text-sm">

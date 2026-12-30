@@ -2,6 +2,8 @@ import mongoose from "mongoose";
 
 const CourseSchema = new mongoose.Schema(
   {
+    versions: { type: mongoose.Schema.Types.Mixed, select: false },
+    revision: { type: mongoose.Schema.Types.Mixed, select: false },
     title: { type: String, required: true },
     description: String,
     category: String,

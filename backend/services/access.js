@@ -1,3 +1,4 @@
+import { loadLessons } from "./courseReview.js";
 import Enrollment from "../models/Enrollment.js";
 import Course from "../models/Course.js";
 import { check } from "../middleware/auth.js";
@@ -12,10 +13,14 @@ export const catalog = {
 };
 export async function learning(studentId, courseId) {
   const [course, enrollment] = await Promise.all([
-    Course.findById(courseId).populate("chapters"),
+    Course.findById(courseId)
+      .select("+versions")
+      .then((c) => c?.toObject()),
     Enrollment.findOne(active(studentId, courseId)),
   ]);
   check(course && enrollment, 403, "Enroll first");
+  course.id = String(course._id);
+  await loadLessons(course);
   return { course, enrollment };
 }
 export function progress(course, e) {

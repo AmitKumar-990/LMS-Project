@@ -1,3 +1,4 @@
+import { courseNotice } from "../../courseNotice";
 import { useEffect } from "react";
 import api from "../../axiosInstance";
 import { useState } from "react";
@@ -49,7 +50,7 @@ export default function AddCourse() {
       Swal.fire({
         icon: "success",
         title: "Course Created!",
-        text: "You can now add chapters and content.",
+        text: "Add at least one chapter for approval. " + courseNotice,
       });
       navigate("/instructor/my-courses");
     } catch (err) {

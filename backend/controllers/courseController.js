@@ -1,4 +1,5 @@
 import Course from "../models/Course.js";
+import { candidate, stage, loadLessons } from "../services/courseReview.js";
 import User from "../models/User.js";
 import Enrollment from "../models/Enrollment.js";
 import { active, catalog } from "../services/access.js";
@@ -23,13 +24,23 @@ function edit(c, body) {
   check(c.title?.trim() && c.price != null);
 }
 export async function createCourse(req, res) {
-  const course = new Course({ instructor: req.user.id, status: "draft" });
+  const course = new Course({ instructor: req.user.id, status: "pending" });
   edit(course, req.body);
-  res.status(201).json(await course.save());
+  course.revision = {
+    state: "pending",
+    fields: {},
+    chapters: [],
+    token: crypto.randomUUID(),
+  };
+  res.status(201).json(candidate(await course.save()));
 }
 export async function getMyCourses(req, res) {
   res.json({
-    courses: await Course.find({ instructor: req.user.id }).sort("-createdAt"),
+    courses: (
+      await Course.find({ instructor: req.user.id })
+        .select("+revision +versions")
+        .sort("-createdAt")
+    ).map(candidate),
   });
 }
 export async function getAllCourses(req, res) {
@@ -99,9 +110,9 @@ export async function getAllCourses(req, res) {
   });
 }
 export async function getCourseById(req, res) {
-  const course = await Course.findById(req.params.id)
+  let course = await Course.findById(req.params.id)
+    .select("+revision +versions")
     .populate("instructor", "name")
-    .populate("chapters")
     .lean();
   check(course, 404);
   course.status ??= "published";
@@ -112,14 +123,23 @@ export async function getCourseById(req, res) {
   });
   const owner =
     canTeach(req.user) && String(course.instructor?._id) === req.user?.id;
+  const reviewing = req.user?.role === "admin" && req.query.review === "1";
+  if (owner || reviewing) course = candidate(course);
+  else delete course.revision;
   const member =
     req.user && (await Enrollment.exists(active(req.user.id, course._id)));
   check(
-    owner || member || !course.status || course.status === "published",
+    owner ||
+      reviewing ||
+      member ||
+      !course.status ||
+      course.status === "published",
     404,
   );
+  if (owner || reviewing) res.set("Cache-Control", "private, no-store");
+  await loadLessons(course);
   course.chapters = course.chapters.map((c) => {
-    if (!owner && !member && !c.preview)
+    if (!owner && !reviewing && !member && !c.preview)
       return {
         _id: c._id,
         title: c.title,
@@ -134,44 +154,39 @@ export async function updateCourse(req, res) {
   const c = await Course.findOne({
     _id: req.params.id,
     instructor: req.user.id,
-  });
+  }).select("+revision +versions");
   check(c, 404);
-  edit(c, req.body);
-  if (req.body.chapters) {
+  const draft = candidate(c);
+  const validated = new Course(draft);
+  validated.status = "pending";
+  edit(validated, req.body);
+  await validated.validate();
+  const changes = { ...c.revision?.fields };
+  for (const key of fields)
+    if (req.body[key] !== undefined) changes[key] = validated[key];
+  const chapters = req.body.chapters ?? draft.chapters;
+  if (req.body.chapters !== undefined)
     check(
-      JSON.stringify([...req.body.chapters].sort()) ===
-        JSON.stringify(c.chapters.map(String).sort()),
-      409,
-      "Reload before reordering",
+      Array.isArray(chapters) && chapters.every((id) => typeof id === "string"),
     );
-    c.chapters = req.body.chapters;
-  }
-  if (req.body.status) {
-    if (req.body.status === "published" && c.status !== "published") {
-      check(c.chapters.length, 400, "Add a lesson first");
-      check(canTeach(req.user), 403, "Instructor approval required");
-    }
-    if (req.body.status === "pending")
-      check(
-        c.chapters.length && canTeach(req.user),
-        403,
-        "Add a lesson and get instructor approval first",
-      );
-    c.status =
-      process.env.REQUIRE_COURSE_REVIEW === "true" &&
-      req.body.status === "published" &&
-      c.status !== "published"
-        ? "pending"
-        : req.body.status;
-  }
-  await c.save();
-  res.json(await c.populate("chapters"));
+  check(
+    Array.isArray(chapters) &&
+      JSON.stringify([...chapters].map(String).sort()) ===
+        JSON.stringify(draft.chapters.map(String).sort()),
+    409,
+    "Reload before reordering",
+  );
+  const { status } = req.body;
+  if (status === "published") check(chapters.length, 400, "Add a lesson first");
+  const state = ["draft", "archived"].includes(status) ? status : "pending";
+  const saved = await stage(c, chapters, changes, state);
+  res.json(await loadLessons(saved));
 }
 export async function deleteCourse(req, res) {
   check(
     await Course.findOneAndUpdate(
       { _id: req.params.id, instructor: req.user.id },
-      { status: "archived" },
+      { status: "archived", $unset: { revision: 1 } },
     ),
     404,
   );
