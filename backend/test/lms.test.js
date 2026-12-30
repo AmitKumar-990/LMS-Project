@@ -132,6 +132,14 @@ test(
     await call(reviewPath, applicant, undefined, "GET", 403);
     const queue = await call("verification", reviewer);
     assert.equal(queue.length, 1);
+    const accounts = "workspace/admin?view=accounts";
+    const searchApplicant = accounts + "&q=instructor";
+    assert.equal((await call(accounts, reviewer)).total, 1);
+    assert.deepEqual(await call(searchApplicant, reviewer), {
+      rows: [],
+      total: 0,
+    });
+    assert.equal((await call("workspace/admin", reviewer)).users.length, 1);
     assert.ok(!queue[0].proof && !queue[0].submission);
     const filtered = await call(
       "verification?status=pending&q=DEGREE&page=2",
@@ -158,6 +166,10 @@ test(
       "POST",
       204,
     );
+    assert.equal(
+      (await call(searchApplicant, reviewer)).rows[0].role,
+      "student",
+    );
     const rejected = (await call("verification?status=rejected", reviewer))
       .rows[0];
     assert.equal(rejected.reviewReason, "Unreadable");
@@ -173,6 +185,7 @@ test(
       "POST",
       409,
     );
+    assert.equal((await call(searchApplicant, reviewer)).total, 0);
     const fresh = await call(reviewPath, reviewer);
     await call(
       reviewPath,
@@ -188,6 +201,10 @@ test(
     assert.equal(
       (await call("verification?status=rejected", reviewer)).total,
       0,
+    );
+    assert.equal(
+      (await call(searchApplicant, reviewer)).rows[0].role,
+      "instructor",
     );
     await call("auth/me", applicant, undefined, "GET", 401);
     assert.ok(!(await User.findById(teacher._id).select("+proof")).proof);

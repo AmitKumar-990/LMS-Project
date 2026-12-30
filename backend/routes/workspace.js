@@ -87,6 +87,10 @@ router.get("/", async (req, res) => {
   });
 });
 router.get("/admin", role("admin"), async (req, res) => {
+  // Disabled users must remain accessible here so admins can re-enable them.
+  const accounts = {
+    $nor: [{ applicationStatus: "pending", disabled: { $ne: true } }],
+  };
   if (req.query.view) {
     const options = {
       accounts: [
@@ -105,7 +109,8 @@ router.get("/admin", role("admin"), async (req, res) => {
     };
     check(Object.hasOwn(options, req.query.view));
     const [model, select, fields, kinds] = options[req.query.view];
-    const filter = kinds ? { kind: { $in: kinds } } : {};
+    const filter =
+      model === User ? accounts : kinds ? { kind: { $in: kinds } } : {};
     const q = String(req.query.q || "")
       .trim()
       .slice(0, 100);
@@ -126,7 +131,9 @@ router.get("/admin", role("admin"), async (req, res) => {
     ]);
     return res.json({ rows, total });
   }
-  const users = await User.find().select("name email role approved disabled");
+  const users = await User.find(accounts).select(
+    "name email role approved disabled",
+  );
   const courses = await Course.find().select("title status category");
   const reviews = await Review.find();
   const activity = await Entry.find({
